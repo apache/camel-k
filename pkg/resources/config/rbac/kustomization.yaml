@@ -28,3 +28,5 @@ resources:
 - builder-role-binding.yaml
 - builder-role-binding-openshift.yaml
 - kamelets-viewer-role-binding.yaml
+- get-storageclasses-cluster-role.yaml
+- get-storageclasses-cluster-role-binding.yaml
