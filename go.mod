@@ -17,7 +17,7 @@ require (
 	github.com/magiconair/properties v1.18.13
 	github.com/mattn/go-shellwords v1.0.17
 	github.com/onsi/gomega v1.44.0
-	github.com/operator-framework/api v0.47.0
+	github.com/operator-framework/api v0.47.1
 	github.com/prometheus/client_golang v1.25.0
 	github.com/prometheus/client_model v0.6.3
 	github.com/prometheus/common v0.74.0
