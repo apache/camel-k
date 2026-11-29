@@ -77,6 +77,7 @@ var (
 	cronStep               = regexp.MustCompile(`^[1-9][0-9]*$`)
 	cronDayOfWeekNames     = regexp.MustCompile(`(?i)^(SUN|MON|TUE|WED|THU|FRI|SAT)(-(SUN|MON|TUE|WED|THU|FRI|SAT))?$`)
 	quartzDayOfWeekNumbers = regexp.MustCompile(`^([1-7])(?:-([1-7]))?$`)
+	cronDayOfMonthNumbers  = regexp.MustCompile(`^([1-9]|[12][0-9]|3[01])(?:-([1-9]|[12][0-9]|3[01]))?$`)
 
 	supportedCamelComponents = map[string]cronExtractor{
 		"timer":  timerToCronInfo,
@@ -524,7 +525,7 @@ func toKubernetesCronSchedule(cron string) string {
 	if len(parts) == 5 {
 		if quartzFormat {
 			dayOfWeek, ok := quartzToKubernetesDayOfWeek(parts[4])
-			if !ok {
+			if !ok || !quartzDayOfMonthSupported(parts[2]) {
 				return ""
 			}
 			parts[4] = dayOfWeek
@@ -597,6 +598,27 @@ func quartzToKubernetesDayOfWeek(field string) (string, bool) {
 	}
 
 	return strings.Join(items, ","), true
+}
+
+// quartzDayOfMonthSupported reports whether a Quartz day-of-month field has a Kubernetes
+// CronJob equivalent. Quartz accepts "L" for the last day of the month and "W" for the
+// nearest weekday, on their own or combined, and the CronJob schedule parser rejects both.
+// The numbering itself is the same in both formats, so nothing has to be converted here.
+func quartzDayOfMonthSupported(field string) bool {
+	for item := range strings.SplitSeq(field, ",") {
+		base, step, hasStep := strings.Cut(item, "/")
+		if hasStep && !cronStep.MatchString(step) {
+			return false
+		}
+		if base == "*" || base == "?" {
+			continue
+		}
+		if !cronDayOfMonthNumbers.MatchString(base) {
+			return false
+		}
+	}
+
+	return true
 }
 
 func quartzToKubernetesDay(day string) string {
