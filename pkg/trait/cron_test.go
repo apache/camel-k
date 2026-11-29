@@ -26,6 +26,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	appsv1 "k8s.io/api/apps/v1"
 	batchv1 "k8s.io/api/batch/v1"
 	corev1 "k8s.io/api/core/v1"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
@@ -169,6 +170,28 @@ func TestCronFromURI(t *testing.T) {
 		},
 		{
 			uri: "quartz:trigger?cron=0+0+9+?+*+6%233", // invalid
+		},
+		{
+			uri:        "quartz:trigger?cron=0+0+9+15+*+%3F",
+			cron:       "0 9 15 * ?",
+			components: "quartz",
+		},
+		{
+			uri:        "quartz:trigger?cron=0+0+9+1,15+*+%3F",
+			cron:       "0 9 1,15 * ?",
+			components: "quartz",
+		},
+		{
+			uri: "quartz:trigger?cron=0+0+9+L+*+%3F", // invalid
+		},
+		{
+			uri: "quartz:trigger?cron=0+0+9+LW+*+%3F", // invalid
+		},
+		{
+			uri: "quartz:trigger?cron=0+0+9+15W+*+%3F", // invalid
+		},
+		{
+			uri: "quartz:trigger?cron=0+0+9+L-3+*+%3F", // invalid
 		},
 
 		// Cron only
@@ -693,6 +716,69 @@ func TestCronWithTimeZone(t *testing.T) {
 
 	assert.NotNil(t, cronJob.Spec.TimeZone)
 	assert.EqualValues(t, *cronJob.Spec.TimeZone, "America/Sao_Paulo")
+}
+
+func TestCronQuartzDayOfMonthWithoutKubernetesEquivalent(t *testing.T) {
+	catalog, err := camel.DefaultCatalog()
+	require.NoError(t, err)
+
+	client, _ := internal.NewFakeClient()
+	traitCatalog := NewCatalog(nil)
+
+	environment := Environment{
+		CamelCatalog: catalog,
+		Catalog:      traitCatalog,
+		Client:       client,
+		Integration: &v1.Integration{
+			ObjectMeta: metav1.ObjectMeta{
+				Name:      "test",
+				Namespace: "ns",
+			},
+			Status: v1.IntegrationStatus{
+				Phase: v1.IntegrationPhaseDeploying,
+			},
+			Spec: v1.IntegrationSpec{
+				Sources: []v1.SourceSpec{
+					{
+						DataSpec: v1.DataSpec{
+							Name: "routes.java",
+							// L is the last day of the month in Quartz and has no CronJob equivalent.
+							Content: `from("quartz:trigger?cron=0 0 9 L * ?").to("log:test")`,
+						},
+						Language: v1.LanguageJavaSource,
+					},
+				},
+				Traits: v1.Traits{},
+			},
+		},
+		IntegrationKit: &v1.IntegrationKit{
+			Status: v1.IntegrationKitStatus{
+				Phase: v1.IntegrationKitPhaseReady,
+			},
+		},
+		Platform:       pl,
+		EnvVars:        make([]corev1.EnvVar, 0),
+		ExecutedTraits: make([]Trait, 0),
+		Resources:      kubernetes.NewCollection(),
+	}
+	c, err := newFakeClient("ns")
+	require.NoError(t, err)
+
+	tc := NewCatalog(c)
+	_, _, err = tc.apply(&environment)
+	require.NoError(t, err)
+	assert.NotEmpty(t, environment.ExecutedTraits)
+
+	ct, _ := environment.GetTrait("cron").(*cronTrait)
+	assert.Nil(t, ct, "cron trait should not run for a schedule Kubernetes cannot express")
+
+	cronJob := environment.Resources.GetCronJob(func(job *batchv1.CronJob) bool { return true })
+	if cronJob != nil {
+		t.Fatalf("expected no CronJob, got schedule %q", cronJob.Spec.Schedule)
+	}
+
+	deployment := environment.Resources.GetDeployment(func(d *appsv1.Deployment) bool { return true })
+	assert.NotNil(t, deployment, "the integration should fall back to a Deployment")
 }
 
 func TestCronAuto(t *testing.T) {
