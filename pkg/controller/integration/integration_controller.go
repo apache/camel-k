@@ -566,7 +566,7 @@ func (r *reconcileIntegration) update(ctx context.Context, base *v1.Integration,
 	target.Status.Digest = d
 	target.Status.ObservedGeneration = base.Generation
 
-	if err := r.client.Status().Patch(ctx, target, ctrl.MergeFrom(base)); err != nil {
+	if err := r.client.Status().Patch(ctx, target, ctrl.MergeFromWithOptions(base, ctrl.MergeFromWithOptimisticLock{})); err != nil {
 		return err
 	}
 

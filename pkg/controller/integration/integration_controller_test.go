@@ -24,9 +24,14 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 	corev1 "k8s.io/api/core/v1"
+	apierrors "k8s.io/apimachinery/pkg/api/errors"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
+	"k8s.io/apimachinery/pkg/runtime"
+	ctrl "sigs.k8s.io/controller-runtime/pkg/client"
+	"sigs.k8s.io/controller-runtime/pkg/client/fake"
 
 	v1 "github.com/apache/camel-k/v2/pkg/apis/camel/v1"
+	"github.com/apache/camel-k/v2/pkg/internal"
 )
 
 func TestActions(t *testing.T) {
@@ -225,4 +230,43 @@ func TestDeploymentTimestampIsSet(t *testing.T) {
 			}
 		})
 	}
+}
+
+type integrationStatusClient struct {
+	internal.FakeClient
+}
+
+func (c *integrationStatusClient) Status() ctrl.SubResourceWriter {
+	return c.Client.Status()
+}
+
+func TestStaleRunningTransitionAfterReset(t *testing.T) {
+	ctx := t.Context()
+	scheme := runtime.NewScheme()
+	require.NoError(t, v1.AddToScheme(scheme))
+	base := v1.NewIntegration("test", "routes")
+	base.Status.Phase = v1.IntegrationPhaseDeploying
+	base.Status.Image = "example.org/routes:1"
+	tracker := fake.NewClientBuilder().
+		WithScheme(scheme).
+		WithStatusSubresource(&base).
+		WithObjects(&base).
+		Build()
+	c := &integrationStatusClient{internal.FakeClient{Client: tracker}}
+	r := reconcileIntegration{client: c}
+	key := ctrl.ObjectKeyFromObject(&base)
+	require.NoError(t, c.Get(ctx, key, &base))
+
+	reset := base.DeepCopy()
+	reset.Initialize()
+	require.NoError(t, r.update(ctx, &base, reset, &Log))
+
+	running := base.DeepCopy()
+	running.Status.Phase = v1.IntegrationPhaseRunning
+	err := r.update(ctx, &base, running, &Log)
+	require.True(t, apierrors.IsConflict(err), "stale status update returned %v", err)
+
+	var stored v1.Integration
+	require.NoError(t, c.Get(ctx, key, &stored))
+	assert.Equal(t, v1.IntegrationPhaseInitialization, stored.Status.Phase)
 }
