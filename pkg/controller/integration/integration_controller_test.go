@@ -18,6 +18,8 @@ limitations under the License.
 package integration
 
 import (
+	"context"
+	"errors"
 	"testing"
 	"time"
 
@@ -29,6 +31,8 @@ import (
 	"k8s.io/apimachinery/pkg/runtime"
 	ctrl "sigs.k8s.io/controller-runtime/pkg/client"
 	"sigs.k8s.io/controller-runtime/pkg/client/fake"
+	"sigs.k8s.io/controller-runtime/pkg/client/interceptor"
+	"sigs.k8s.io/controller-runtime/pkg/reconcile"
 
 	v1 "github.com/apache/camel-k/v2/pkg/apis/camel/v1"
 	"github.com/apache/camel-k/v2/pkg/internal"
@@ -240,33 +244,82 @@ func (c *integrationStatusClient) Status() ctrl.SubResourceWriter {
 	return c.Client.Status()
 }
 
-func TestStaleRunningTransitionAfterReset(t *testing.T) {
-	ctx := t.Context()
+func newIntegrationStatusClient(t *testing.T, it *v1.Integration) *integrationStatusClient {
+	t.Helper()
 	scheme := runtime.NewScheme()
 	require.NoError(t, v1.AddToScheme(scheme))
-	base := v1.NewIntegration("test", "routes")
-	base.Status.Phase = v1.IntegrationPhaseDeploying
-	base.Status.Image = "example.org/routes:1"
 	tracker := fake.NewClientBuilder().
 		WithScheme(scheme).
-		WithStatusSubresource(&base).
-		WithObjects(&base).
+		WithStatusSubresource(it).
+		WithObjects(it).
 		Build()
 	c := &integrationStatusClient{internal.FakeClient{Client: tracker}}
+	require.NoError(t, c.Get(t.Context(), ctrl.ObjectKeyFromObject(it), it))
+	return c
+}
+
+func TestStaleDeploymentTransitionAfterReset(t *testing.T) {
+	for _, tc := range []struct{ from, to v1.IntegrationPhase }{
+		{v1.IntegrationPhaseBuildComplete, v1.IntegrationPhaseDeploying},
+		{v1.IntegrationPhaseDeploying, v1.IntegrationPhaseRunning},
+	} {
+		t.Run(string(tc.to), func(t *testing.T) {
+			ctx := t.Context()
+			base := v1.NewIntegration("test", "routes")
+			base.Status.Phase = tc.from
+			base.Status.Image = "example.org/routes:1"
+			c := newIntegrationStatusClient(t, &base)
+			r := reconcileIntegration{client: c}
+			reset := base.DeepCopy()
+			reset.Initialize()
+			require.NoError(t, r.update(ctx, &base, reset, &Log))
+
+			stale := base.DeepCopy()
+			stale.Status.Phase = tc.to
+			err := r.update(ctx, &base, stale, &Log)
+			require.True(t, apierrors.IsConflict(err), "expected a Kubernetes conflict for the stale transition to %s, got %v", tc.to, err)
+
+			var stored v1.Integration
+			require.NoError(t, c.Get(ctx, ctrl.ObjectKeyFromObject(&base), &stored))
+			assert.Equal(t, v1.IntegrationPhaseInitialization, stored.Status.Phase)
+		})
+	}
+}
+
+func TestBuildSubmissionSurvivesMetadataUpdate(t *testing.T) {
+	ctx := t.Context()
+	base := v1.NewIntegration("test", "routes")
+	base.Status.Phase = v1.IntegrationPhaseBuildSubmitted
+	c := newIntegrationStatusClient(t, &base)
+	edited := base.DeepCopy()
+	edited.Labels = map[string]string{"team": "routes"}
+	require.NoError(t, c.Update(ctx, edited))
+
 	r := reconcileIntegration{client: c}
-	key := ctrl.ObjectKeyFromObject(&base)
-	require.NoError(t, c.Get(ctx, key, &base))
-
-	reset := base.DeepCopy()
-	reset.Initialize()
-	require.NoError(t, r.update(ctx, &base, reset, &Log))
-
-	running := base.DeepCopy()
-	running.Status.Phase = v1.IntegrationPhaseRunning
-	err := r.update(ctx, &base, running, &Log)
-	require.True(t, apierrors.IsConflict(err), "stale status update returned %v", err)
-
+	submitted := base.DeepCopy()
+	submitted.Status.Phase = v1.IntegrationPhaseBuildRunning
+	require.NoError(t, r.update(ctx, &base, submitted, &Log))
 	var stored v1.Integration
-	require.NoError(t, c.Get(ctx, key, &stored))
-	assert.Equal(t, v1.IntegrationPhaseInitialization, stored.Status.Phase)
+	require.NoError(t, c.Get(ctx, ctrl.ObjectKeyFromObject(&base), &stored))
+	assert.Equal(t, v1.IntegrationPhaseBuildRunning, stored.Status.Phase)
+	assert.Equal(t, edited.Labels, stored.Labels)
+}
+
+func TestReconcileRequeuesStatusConflictWithoutWarning(t *testing.T) {
+	it := v1.NewIntegration("test", "routes")
+	it.Status.Phase = v1.IntegrationPhaseInitialization
+	it.Spec.Git = &v1.GitConfigSpec{}
+	t.Setenv("NAMESPACE", it.Namespace)
+	c := newIntegrationStatusClient(t, &it)
+	c.Intercept(&interceptor.Funcs{
+		SubResourcePatch: func(context.Context, ctrl.Client, string, ctrl.Object, ctrl.Patch, ...ctrl.SubResourcePatchOption) error {
+			return apierrors.NewConflict(v1.Resource("integrations"), it.Name, errors.New("resource version changed"))
+		},
+	})
+	recorder := &internal.FakeRecorder{}
+	r := reconcileIntegration{client: c, recorder: recorder, baseActions: []Action{NewInitializeAction()}}
+	result, err := r.Reconcile(t.Context(), reconcile.Request{NamespacedName: ctrl.ObjectKeyFromObject(&it)})
+	require.NoError(t, err)
+	assert.Positive(t, result.RequeueAfter)
+	assert.False(t, recorder.Called, "unexpected event: %s", recorder.Message)
 }
