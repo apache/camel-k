@@ -20,6 +20,7 @@ package trait
 import (
 	"errors"
 	"fmt"
+	"slices"
 
 	traitv1 "github.com/apache/camel-k/v2/pkg/apis/camel/v1/trait"
 	k8serrors "k8s.io/apimachinery/pkg/api/errors"
@@ -57,8 +58,18 @@ func (t *deployerTrait) Apply(e *Environment) error {
 		snapshots := make([]resourceSnapshot, 0, env.Resources.Size())
 
 		for _, resource := range env.Resources.Items() {
-			previous := resource.DeepCopyObject().(ctrl.Object)
-			err := e.Client.Get(e.Ctx, ctrl.ObjectKeyFromObject(resource), previous)
+			previous, err := deepCopyResource(resource)
+			if err != nil {
+				operationErr := fmt.Errorf(
+					"unable to snapshot resource %s/%s: %w",
+					resource.GetNamespace(), resource.GetName(), err,
+				)
+				rollbackErr := rollbackResources(e, snapshots)
+
+				return fatalDeploymentError(operationErr, rollbackErr)
+			}
+
+			err = e.Client.Get(e.Ctx, ctrl.ObjectKeyFromObject(resource), previous)
 
 			switch {
 			case k8serrors.IsNotFound(err):
@@ -69,11 +80,12 @@ func (t *deployerTrait) Apply(e *Environment) error {
 					resource.GetNamespace(), resource.GetName(), err,
 				)
 				rollbackErr := rollbackResources(e, snapshots)
+
 				return fatalDeploymentError(operationErr, rollbackErr)
 			}
 
-			// Include the current resource before applying it because an apply
-			// can fail after the API server has persisted the changes.
+			// Save the original state before applying because an apply can fail
+			// after the API server has already persisted the requested changes.
 			snapshots = append(snapshots, resourceSnapshot{
 				resource: resource,
 				previous: previous,
@@ -85,6 +97,7 @@ func (t *deployerTrait) Apply(e *Environment) error {
 					resource.GetNamespace(), resource.GetName(), err,
 				)
 				rollbackErr := rollbackResources(e, snapshots)
+
 				return fatalDeploymentError(operationErr, rollbackErr)
 			}
 		}
@@ -95,77 +108,66 @@ func (t *deployerTrait) Apply(e *Environment) error {
 	return nil
 }
 
+// resourceSnapshot records a generated resource and its state immediately
+// before its apply attempt. It is appended before Apply so rollback also covers
+// an apply that returns an error after persisting changes. A nil previous value
+// means the resource did not exist before the attempt and should be deleted.
 type resourceSnapshot struct {
 	resource ctrl.Object
 	previous ctrl.Object
 }
 
+func deepCopyResource(resource ctrl.Object) (ctrl.Object, error) {
+	copy, ok := resource.DeepCopyObject().(ctrl.Object)
+	if !ok {
+		return nil, fmt.Errorf("cannot copy %T as a Kubernetes client object", resource)
+	}
+
+	return copy, nil
+}
+
+// rollbackResources restores the resources touched by a failed deployment.
+// It works in reverse order and makes a best-effort attempt for every resource.
 func rollbackResources(e *Environment, snapshots []resourceSnapshot) error {
 	var rollbackErrors []error
 
-	for i := len(snapshots) - 1; i >= 0; i-- {
-		snapshot := snapshots[i]
-
-		if snapshot.previous == nil {
-			current := snapshot.resource.DeepCopyObject().(ctrl.Object)
-			err := e.Client.Get(e.Ctx, ctrl.ObjectKeyFromObject(snapshot.resource), current)
-
-			if k8serrors.IsNotFound(err) {
-				continue
-			}
-			if err != nil {
-				rollbackErrors = append(rollbackErrors, fmt.Errorf(
-					"unable to get resource %s/%s during rollback: %w",
-					snapshot.resource.GetNamespace(), snapshot.resource.GetName(), err,
-				))
-				continue
-			}
-
-			if err := e.Client.Delete(e.Ctx, current); err != nil && !k8serrors.IsNotFound(err) {
-				rollbackErrors = append(rollbackErrors, fmt.Errorf(
-					"unable to delete newly created resource %s/%s during rollback: %w",
-					snapshot.resource.GetNamespace(), snapshot.resource.GetName(), err,
-				))
-			}
-			continue
-		}
-
-		current := snapshot.previous.DeepCopyObject().(ctrl.Object)
-		err := e.Client.Get(e.Ctx, ctrl.ObjectKeyFromObject(snapshot.previous), current)
-
-		if k8serrors.IsNotFound(err) {
-			restored := snapshot.previous.DeepCopyObject().(ctrl.Object)
-			restored.SetResourceVersion("")
-			restored.SetUID("")
-			restored.SetCreationTimestamp(metav1.Time{})
-			restored.SetManagedFields(nil)
-
-			if createErr := e.Client.Create(e.Ctx, restored); createErr != nil {
-				rollbackErrors = append(rollbackErrors, fmt.Errorf(
-					"unable to recreate resource %s/%s during rollback: %w",
-					restored.GetNamespace(), restored.GetName(), createErr,
-				))
-			}
-			continue
-		}
-
+	for _, snapshot := range slices.Backward(snapshots) {
+		current, err := deepCopyResource(snapshot.resource)
 		if err != nil {
 			rollbackErrors = append(rollbackErrors, fmt.Errorf(
-				"unable to get resource %s/%s during rollback: %w",
-				snapshot.previous.GetNamespace(), snapshot.previous.GetName(), err,
+				"unable to copy resource %s/%s during rollback: %w",
+				snapshot.resource.GetNamespace(), snapshot.resource.GetName(), err,
 			))
-			continue
+		} else if err := e.Client.Delete(e.Ctx, current); err != nil && !k8serrors.IsNotFound(err) {
+			rollbackErrors = append(rollbackErrors, fmt.Errorf(
+				"unable to delete resource %s/%s during rollback: %w",
+				snapshot.resource.GetNamespace(), snapshot.resource.GetName(), err,
+			))
 		}
 
-		restored := snapshot.previous.DeepCopyObject().(ctrl.Object)
-		restored.SetResourceVersion(current.GetResourceVersion())
-		restored.SetManagedFields(current.GetManagedFields())
+		if snapshot.previous != nil {
+			previous, err := deepCopyResource(snapshot.previous)
+			if err != nil {
+				rollbackErrors = append(rollbackErrors, fmt.Errorf(
+					"unable to copy previous resource %s/%s during rollback: %w",
+					snapshot.previous.GetNamespace(), snapshot.previous.GetName(), err,
+				))
+			} else {
+				previous.SetResourceVersion("")
+				previous.SetUID("")
+				previous.SetGeneration(0)
+				previous.SetCreationTimestamp(metav1.Time{})
+				previous.SetDeletionTimestamp(nil)
+				previous.SetDeletionGracePeriodSeconds(nil)
+				previous.SetManagedFields(nil)
 
-		if updateErr := e.Client.Update(e.Ctx, restored); updateErr != nil {
-			rollbackErrors = append(rollbackErrors, fmt.Errorf(
-				"unable to restore resource %s/%s during rollback: %w",
-				restored.GetNamespace(), restored.GetName(), updateErr,
-			))
+				if err := e.Client.Create(e.Ctx, previous); err != nil {
+					rollbackErrors = append(rollbackErrors, fmt.Errorf(
+						"unable to recreate previous resource %s/%s during rollback: %w",
+						previous.GetNamespace(), previous.GetName(), err,
+					))
+				}
+			}
 		}
 	}
 

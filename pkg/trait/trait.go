@@ -123,8 +123,7 @@ func executePostActions(environment *Environment) error {
 		if err := postAction(environment); err != nil {
 			postActionErrors = append(postActionErrors, err)
 
-			var fatalErr *fatalPostActionError
-			if errors.As(err, &fatalErr) {
+			if _, ok := errors.AsType[*fatalPostActionError](err); ok {
 				break
 			}
 		}
