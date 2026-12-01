@@ -118,12 +118,12 @@ type resourceSnapshot struct {
 }
 
 func deepCopyResource(resource ctrl.Object) (ctrl.Object, error) {
-	copy, ok := resource.DeepCopyObject().(ctrl.Object)
+	resourceCopy, ok := resource.DeepCopyObject().(ctrl.Object)
 	if !ok {
 		return nil, fmt.Errorf("cannot copy %T as a Kubernetes client object", resource)
 	}
 
-	return copy, nil
+	return resourceCopy, nil
 }
 
 // rollbackResources restores the resources touched by a failed deployment.
