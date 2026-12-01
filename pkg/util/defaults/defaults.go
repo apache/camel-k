@@ -29,7 +29,7 @@ const (
 	DefaultRuntimeVersion = "3.15.3"
 
 	// baseImage --
-	baseImage = "eclipse-temurin:17-jdk@sha256:7a0b2bc7e1372bb05ee361fb79e8a9e822df47343b8716253b3bbaa75060653e"
+	baseImage = "eclipse-temurin:17-jdk@sha256:78036a6fbab65d4ec169ffc1f410f377be309e548e8fbda9152823fdac73955e"
 
 	// LocalRepository --
 	LocalRepository = "/etc/maven/m2"
