@@ -163,3 +163,61 @@ func TestNonFatalPostActionErrorDoesNotStopSubsequentActions(t *testing.T) {
 	require.Error(t, err)
 	assert.True(t, subsequentActionCalled)
 }
+
+
+func TestRollbackResourcesContinuesAfterDeleteFailure(t *testing.T) {
+	ctx := context.Background()
+	namespace := "namespace"
+
+	previousFirst := &corev1.ConfigMap{
+		ObjectMeta: metav1.ObjectMeta{Name: "first", Namespace: namespace},
+		Data:       map[string]string{"version": "old"},
+	}
+	currentFirst := previousFirst.DeepCopy()
+	currentFirst.Data["version"] = "new"
+
+	previousSecond := &corev1.ConfigMap{
+		ObjectMeta: metav1.ObjectMeta{Name: "second", Namespace: namespace},
+		Data:       map[string]string{"version": "old"},
+	}
+	currentSecond := previousSecond.DeepCopy()
+	currentSecond.Data["version"] = "new"
+
+	apiClient, err := internal.NewFakeClient(currentFirst, currentSecond)
+	require.NoError(t, err)
+
+	injectedDeleteError := errors.New("injected rollback delete failure")
+	apiClient.(*internal.FakeClient).Intercept(&interceptor.Funcs{
+		Delete: func(
+			ctx context.Context,
+			next ctrl.WithWatch,
+			obj ctrl.Object,
+			opts ...ctrl.DeleteOption,
+		) error {
+			if obj.GetName() == "second" {
+				return injectedDeleteError
+			}
+
+			return next.Delete(ctx, obj, opts...)
+		},
+	})
+
+	environment := &Environment{
+		Ctx:    ctx,
+		Client: apiClient,
+	}
+	err = rollbackResources(environment, []resourceSnapshot{
+		{resource: currentFirst, previous: previousFirst},
+		{resource: currentSecond, previous: previousSecond},
+	})
+
+	require.Error(t, err)
+	assert.ErrorIs(t, err, injectedDeleteError)
+	assert.Contains(t, err.Error(), "already exists")
+
+	// The second resource could not be restored, but rollback must still
+	// continue and restore the first resource.
+	actualFirst := &corev1.ConfigMap{}
+	require.NoError(t, apiClient.Get(ctx, ctrl.ObjectKeyFromObject(previousFirst), actualFirst))
+	assert.Equal(t, "old", actualFirst.Data["version"])
+}
