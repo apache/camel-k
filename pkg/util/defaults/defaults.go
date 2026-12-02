@@ -29,13 +29,13 @@ const (
 	DefaultRuntimeProvider = "plain-quarkus"
 
 	// DefaultRuntimeVersion --
-	DefaultRuntimeVersion = "3.40.1"
+	DefaultRuntimeVersion = "3.40.2"
 
 	// CamelKRuntimeCatalogVersion --
 	CamelKRuntimeCatalogVersion = "3.15.3"
 
 	// baseImage --
-	baseImage = "eclipse-temurin:17-jdk@sha256:78036a6fbab65d4ec169ffc1f410f377be309e548e8fbda9152823fdac73955e"
+	baseImage = "eclipse-temurin:17-jdk@sha256:0a05b81b23c4695bbf6bfcd057feb642db27709891e77b97eedfd564800b4ffe"
 
 	// LocalRepository --
 	LocalRepository = "/etc/maven/m2"
