@@ -761,7 +761,7 @@ func TestCronQuartzDayOfMonthWithoutKubernetesEquivalent(t *testing.T) {
 		ExecutedTraits: make([]Trait, 0),
 		Resources:      kubernetes.NewCollection(),
 	}
-	c, err := newFakeClient("ns")
+	c, err := internal.NewFakeClient()
 	require.NoError(t, err)
 
 	tc := NewCatalog(c)
