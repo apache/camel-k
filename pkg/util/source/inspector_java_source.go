@@ -67,7 +67,7 @@ func replaceFromURIDoubleQuotesOnly(source *v1.SourceSpec, newFromURI string) (b
 	originalContent := source.Content
 
 	source.Content = replaceURIDoubleQuotedFrom.ReplaceAllString(source.Content, fmt.Sprintf(`from("%s")`, newFromURI))
-	source.Content = replaceURIDoubleQuotedFromF.ReplaceAllString(source.Content, fmt.Sprintf(`fromF('%s')`, newFromURI))
+	source.Content = replaceURIDoubleQuotedFromF.ReplaceAllString(source.Content, fmt.Sprintf(`fromF("%s")`, newFromURI))
 
 	return originalContent != source.Content, nil
 }
