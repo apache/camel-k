@@ -74,7 +74,8 @@ func TestDeployerRollsBackFailedIntegrationUpgrade(t *testing.T) {
 
 			return service.Spec.Ports[0].Port
 		}, TestTimeoutMedium).Should(Equal(int32(85)))
-		g.Expect(previousServicePorts).To(HaveLen(1))
+		// The container trait also adds its managed HTTP Service port.
+		g.Expect(previousServicePorts).To(HaveLen(2))
 
 		// This Service port is rejected by the API server after the Deployment
 		// has been updated, so rollback must restore both previous resources.
