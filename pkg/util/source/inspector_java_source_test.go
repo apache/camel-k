@@ -202,6 +202,26 @@ func TestJavaReplaceURI(t *testing.T) {
 	assert.Equal(t, "from(\"direct:newURI?hello=world\").to(\"log:info\")", sourceSpec.Content)
 }
 
+func TestJavaReplaceFromFURI(t *testing.T) {
+	inspector := newTestJavaSourceInspector(t)
+
+	sourceSpec := &v1.SourceSpec{
+		DataSpec: v1.DataSpec{
+			Name:    "test.java",
+			Content: `fromF("timer:tick?period=60000").to("log:info")`,
+		},
+	}
+
+	replaced, err := inspector.ReplaceFromURI(
+		sourceSpec,
+		"direct:newURI?hello=world",
+	)
+
+	assert.Nil(t, err)
+	assert.True(t, replaced)
+	assert.Equal(t, `fromF("direct:newURI?hello=world").to("log:info")`, sourceSpec.Content)
+}
+
 func TestJavaReplaceMultiURI(t *testing.T) {
 	inspector := newTestJavaSourceInspector(t)
 
