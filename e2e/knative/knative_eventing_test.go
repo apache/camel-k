@@ -105,9 +105,8 @@ func TestKnativeEventingChannel(t *testing.T) {
 		// Disable the deprecated Knative traits explicitly; the route uses Camel's component.
 		g.Expect(KamelRun(t, ctx, ns, "files/knative-channel-consumer.yaml",
 			"--name", consumerName,
-			"-t", "knative.enabled=false",
 			"-t", "knative-service.enabled=false",
-			"--env", "CAMEL_KNATIVE_CONFIGURATION="+consumerConfiguration,
+			"-t", "environment.vars=CAMEL_KNATIVE_CONFIGURATION="+consumerConfiguration,
 		).Execute()).To(Succeed())
 		g.Eventually(
 			IntegrationConditionStatus(t, ctx, ns, consumerName, v1.IntegrationConditionReady),
@@ -132,9 +131,8 @@ func TestKnativeEventingChannel(t *testing.T) {
 
 		g.Expect(KamelRun(t, ctx, ns, "files/knative-channel-producer.yaml",
 			"--name", producerName,
-			"-t", "knative.enabled=false",
 			"-t", "knative-service.enabled=false",
-			"--env", "CAMEL_KNATIVE_CONFIGURATION="+producerConfiguration,
+			"-t", "environment.vars=CAMEL_KNATIVE_CONFIGURATION="+producerConfiguration,
 		).Execute()).To(Succeed())
 		g.Eventually(
 			IntegrationConditionStatus(t, ctx, ns, producerName, v1.IntegrationConditionReady), TestTimeoutMedium,
