@@ -122,7 +122,12 @@ func TestDeploymentFailureShouldReportIntegrationCondition(t *testing.T) {
 		)
 		// Create an Integration into a restricted namespace
 		name := RandomizedSuffixName("java-fail")
-		g.Expect(KamelRun(t, ctx, ns, "files/Java.java", "--name", name, "-n", nsRestr).Execute()).To(Succeed())
+		g.Expect(KamelRun(t, ctx, ns, "files/Java.java",
+			"--name", name,
+			"-n", nsRestr,
+			// Needed in order to produce the failure
+			"-t", "container.run-as-non-root=false",
+		).Execute()).To(Succeed())
 		// Check the error is reported into the Integration
 		g.Eventually(IntegrationPhase(t, ctx, nsRestr, name), TestTimeoutMedium).Should(Equal(v1.IntegrationPhaseError))
 		g.Eventually(IntegrationCondition(t, ctx, nsRestr, name, v1.IntegrationConditionReady)().Status).
