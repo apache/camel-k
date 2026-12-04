@@ -4136,7 +4136,7 @@ spec:
                         type: string
                       runAsNonRoot:
                         description: Security Context RunAsNonRoot configuration (default
-                          false).
+                          true).
                         type: boolean
                       runAsUser:
                         description: 'Security Context RunAsUser configuration (default
@@ -6675,7 +6675,7 @@ spec:
                         type: string
                       runAsNonRoot:
                         description: Security Context RunAsNonRoot configuration (default
-                          false).
+                          true).
                         type: boolean
                       runAsUser:
                         description: 'Security Context RunAsUser configuration (default
@@ -9175,7 +9175,7 @@ spec:
                         type: string
                       runAsNonRoot:
                         description: Security Context RunAsNonRoot configuration (default
-                          false).
+                          true).
                         type: boolean
                       runAsUser:
                         description: 'Security Context RunAsUser configuration (default
@@ -11663,7 +11663,7 @@ spec:
                         type: string
                       runAsNonRoot:
                         description: Security Context RunAsNonRoot configuration (default
-                          false).
+                          true).
                         type: boolean
                       runAsUser:
                         description: 'Security Context RunAsUser configuration (default
@@ -20943,7 +20943,7 @@ spec:
                         type: string
                       runAsNonRoot:
                         description: Security Context RunAsNonRoot configuration (default
-                          false).
+                          true).
                         type: boolean
                       runAsUser:
                         description: 'Security Context RunAsUser configuration (default
@@ -23325,7 +23325,7 @@ spec:
                         type: string
                       runAsNonRoot:
                         description: Security Context RunAsNonRoot configuration (default
-                          false).
+                          true).
                         type: boolean
                       runAsUser:
                         description: 'Security Context RunAsUser configuration (default
@@ -33968,7 +33968,7 @@ spec:
                             type: string
                           runAsNonRoot:
                             description: Security Context RunAsNonRoot configuration
-                              (default false).
+                              (default true).
                             type: boolean
                           runAsUser:
                             description: 'Security Context RunAsUser configuration
@@ -36272,7 +36272,7 @@ spec:
                         type: string
                       runAsNonRoot:
                         description: Security Context RunAsNonRoot configuration (default
-                          false).
+                          true).
                         type: boolean
                       runAsUser:
                         description: 'Security Context RunAsUser configuration (default

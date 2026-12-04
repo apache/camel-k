@@ -99,7 +99,7 @@ Integration `.spec.integrationKit` parameter. If you're moving the Integration a
 
 | container.runAsNonRoot
 | bool
-| Security Context RunAsNonRoot configuration (default false).
+| Security Context RunAsNonRoot configuration (default true).
 
 | container.seccompProfileType
 | SeccompProfileType
