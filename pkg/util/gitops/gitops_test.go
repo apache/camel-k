@@ -91,3 +91,17 @@ func TestCloneGitProjectWithoutToken(t *testing.T) {
 	})
 	assert.False(t, recorder.ok)
 }
+
+func TestAppendKustomizeIntegrationSourcePathTraversal(t *testing.T) {
+	tmpDir := t.TempDir()
+	it := v1.NewIntegration("default", "test")
+	it.Spec = v1.IntegrationSpec{
+		Sources: []v1.SourceSpec{
+			v1.NewSourceSpec("../../evil.java", "bogus", v1.LanguageJavaSource),
+		},
+	}
+
+	err := AppendKustomizeIntegration(&it, tmpDir, true)
+	require.Error(t, err)
+	assert.Contains(t, err.Error(), "escapes base directory")
+}
