@@ -42,9 +42,10 @@ func TestSecurityContextTrait(t *testing.T) {
 			name := RandomizedSuffixName("java-sc-default")
 			g.Expect(KamelRun(t, ctx, ns, "files/Java.java", "--name", name).Execute()).To(Succeed())
 
-			g.Eventually(IntegrationPodPhase(t, ctx, ns, name), TestTimeoutLong).Should(Equal(corev1.PodRunning))
-			g.Eventually(IntegrationConditionStatus(t, ctx, ns, name, v1.IntegrationConditionReady), TestTimeoutShort).Should(Equal(corev1.ConditionTrue))
-			g.Eventually(IntegrationLogs(t, ctx, ns, name), TestTimeoutShort).Should(ContainSubstring("Magicstring!"))
+			g.Eventually(IntegrationConditionStatus(t, ctx, ns, name, v1.IntegrationConditionReady), TestTimeoutMedium).
+				Should(Equal(corev1.ConditionTrue))
+			g.Eventually(IntegrationPodPhase(t, ctx, ns, name)).Should(Equal(corev1.PodRunning))
+			g.Eventually(IntegrationLogs(t, ctx, ns, name)).Should(ContainSubstring("Magicstring!"))
 
 			pod := IntegrationPod(t, ctx, ns, name)()
 			g.Expect(pod.Spec.SecurityContext).NotTo(BeNil())
@@ -61,9 +62,10 @@ func TestSecurityContextTrait(t *testing.T) {
 				"-t", "security-context.seccomp-profile-type=Unconfined",
 			).Execute()).To(Succeed())
 
-			g.Eventually(IntegrationPodPhase(t, ctx, ns, name), TestTimeoutLong).Should(Equal(corev1.PodRunning))
-			g.Eventually(IntegrationConditionStatus(t, ctx, ns, name, v1.IntegrationConditionReady), TestTimeoutShort).Should(Equal(corev1.ConditionTrue))
-			g.Eventually(IntegrationLogs(t, ctx, ns, name), TestTimeoutShort).Should(ContainSubstring("Magicstring!"))
+			g.Eventually(IntegrationConditionStatus(t, ctx, ns, name, v1.IntegrationConditionReady), TestTimeoutMedium).
+				Should(Equal(corev1.ConditionTrue))
+			g.Eventually(IntegrationPodPhase(t, ctx, ns, name)).Should(Equal(corev1.PodRunning))
+			g.Eventually(IntegrationLogs(t, ctx, ns, name)).Should(ContainSubstring("Magicstring!"))
 
 			pod := IntegrationPod(t, ctx, ns, name)()
 			g.Expect(pod.Spec.SecurityContext).NotTo(BeNil())
@@ -75,12 +77,9 @@ func TestSecurityContextTrait(t *testing.T) {
 
 		t.Run("Run as root is blocked when run-as-non-root is true", func(t *testing.T) {
 			name := RandomizedSuffixName("java-sc-root")
-			// TODO: remove the container trait option once defaultContainerRunAsNonRoot
-			// defaults to true. See https://github.com/apache/camel-k/issues/6963
 			g.Expect(KamelRun(t, ctx, ns, "files/Java.java", "--name", name,
 				"-t", "security-context.run-as-user=0",
 				"-t", "security-context.run-as-non-root=true",
-				"-t", "container.run-as-non-root=true",
 			).Execute()).To(Succeed())
 
 			// The kubelet must refuse to start a container that would run as root.

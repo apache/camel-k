@@ -49,7 +49,7 @@ const (
 	defaultContainerPort       = 8080
 	defaultServicePort         = 80
 
-	defaultContainerRunAsNonRoot             = false
+	defaultContainerRunAsNonRoot             = true
 	defaultContainerSeccompProfileType       = corev1.SeccompProfileTypeRuntimeDefault
 	defaultContainerAllowPrivilegeEscalation = false
 	defaultContainerCapabilitiesDrop         = "ALL"
