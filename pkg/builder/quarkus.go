@@ -83,8 +83,12 @@ func prepareProjectWithSources(ctx *builderContext) error {
 			sourceList += ","
 		}
 		sourceList += "classpath:routes/" + source.Name
+		sourcePath, err := io.SanitizePath(sourcesPath, source.Name)
+		if err != nil {
+			return fmt.Errorf("failure while securing source path %s: %w", source.Name, err)
+		}
 		if err := os.WriteFile(
-			filepath.Join(sourcesPath, source.Name),
+			sourcePath,
 			[]byte(source.Content),
 			projectModePerm,
 		); err != nil {

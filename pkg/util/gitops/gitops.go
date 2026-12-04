@@ -226,7 +226,10 @@ func AppendKustomizeIntegration(dstIt *v1.Integration, destinationDir string, ov
 		return err
 	}
 	for _, src := range baseIt.OriginalSourcesOnly() {
-		srcName := filepath.Join(newpath, src.Name)
+		srcName, err := io.SanitizePath(newpath, src.Name)
+		if err != nil {
+			return err
+		}
 		cnt := []byte(src.Content)
 		if err := os.WriteFile(srcName, cnt, io.FilePerm755); err != nil {
 			return err
