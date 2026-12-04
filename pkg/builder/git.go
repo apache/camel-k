@@ -83,8 +83,11 @@ func cloneProject(ctx *builderContext) error {
 		return err
 	}
 	if ctx.Build.Git.Path != "" {
-		selectedPath := filepath.Join(gitClonePath, ctx.Build.Git.Path)
-		_, err := os.Stat(selectedPath)
+		selectedPath, err := io.SanitizePath(gitClonePath, ctx.Build.Git.Path)
+		if err != nil {
+			return err
+		}
+		_, err = os.Stat(selectedPath)
 		if err != nil {
 			return err
 		}

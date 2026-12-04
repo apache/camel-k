@@ -18,9 +18,11 @@ limitations under the License.
 package io
 
 import (
+	"fmt"
 	"io"
 	"os"
 	"path/filepath"
+	"strings"
 )
 
 const (
@@ -30,6 +32,26 @@ const (
 	FilePerm700 os.FileMode = 0o700 // For directory
 	FilePerm400 os.FileMode = 0o400 // For read only files
 )
+
+// SanitizePath joins baseDir and subPath ensuring that the resulting path is within baseDir.
+// It returns an error if subPath attempts to escape baseDir (e.g. through directory traversal).
+func SanitizePath(baseDir, subPath string) (string, error) {
+	cleanBase := filepath.Clean(baseDir)
+	cleanSub := filepath.Clean(subPath)
+	if filepath.IsAbs(cleanSub) {
+		cleanSub = strings.TrimPrefix(cleanSub, string(filepath.Separator))
+	}
+	target := filepath.Join(cleanBase, cleanSub)
+	rel, err := filepath.Rel(cleanBase, target)
+	if err != nil {
+		return "", fmt.Errorf("invalid path %q: %w", subPath, err)
+	}
+	if rel == ".." || strings.HasPrefix(rel, ".."+string(filepath.Separator)) {
+		return "", fmt.Errorf("path %q escapes base directory", subPath)
+	}
+
+	return target, nil
+}
 
 // CopyDir programmatically "cp -r src dst".
 func CopyDir(src, dst string) error {
