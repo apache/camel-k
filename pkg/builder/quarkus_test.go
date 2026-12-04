@@ -224,6 +224,23 @@ func TestGenerateQuarkusProjectWithNativeSources(t *testing.T) {
 	require.NoError(t, err)
 }
 
+func TestPrepareProjectWithSourcesPathTraversal(t *testing.T) {
+	tmpDir := t.TempDir()
+	builderContext := builderContext{
+		C:    context.TODO(),
+		Path: tmpDir,
+		Build: v1.BuilderTask{
+			Sources: []v1.SourceSpec{
+				v1.NewSourceSpec("../../evil.java", "bogus", v1.LanguageJavaSource),
+			},
+		},
+	}
+
+	err := prepareProjectWithSources(&builderContext)
+	require.Error(t, err)
+	assert.Contains(t, err.Error(), "escapes base directory")
+}
+
 func TestBuildQuarkusRunner(t *testing.T) {
 	tmpDir := t.TempDir()
 	defaultCatalog, err := camel.DefaultCatalog()

@@ -201,6 +201,25 @@ func TestGitPublicRepoWithPath(t *testing.T) {
 	assert.Contains(t, f.Name(), "test.yaml")
 }
 
+func TestGitPublicRepoWithPathTraversal(t *testing.T) {
+	tmpGitDir := t.TempDir()
+
+	ctx := &builderContext{
+		C:    context.TODO(),
+		Path: tmpGitDir,
+		Build: v1.BuilderTask{
+			Git: &v1.GitConfigSpec{
+				URL:  "https://github.com/squakez/sample.git",
+				Path: "../../etc",
+			},
+		},
+	}
+
+	err := cloneProject(ctx)
+	require.Error(t, err)
+	assert.Contains(t, err.Error(), "escapes base directory")
+}
+
 // gitBasicAuthRecorder is a fake Git HTTP server which records the basic auth credentials it receives
 // and rejects every request.
 type gitBasicAuthRecorder struct {

@@ -110,6 +110,35 @@ func TestGitOpsPushRepoDefault(t *testing.T) {
 	assert.True(t, gitopsDir.IsDir())
 }
 
+func TestGitOpsPushRepoPathTraversal(t *testing.T) {
+	trait, _ := newGitOpsTrait().(*gitOpsTrait)
+	trait.Overlays = []string{"dev"}
+	trait.IntegrationDirectory = "../../integrations"
+
+	srcGitDir := t.TempDir()
+	tmpGitDir := t.TempDir()
+	err := initFakeGitRepo(srcGitDir)
+	require.NoError(t, err)
+	it := v1.NewIntegration("default", "test")
+	conf := &v1.GitConfigSpec{
+		URL: srcGitDir,
+	}
+	it.Spec = v1.IntegrationSpec{
+		Git:     conf,
+		Sources: []v1.SourceSpec{v1.NewSourceSpec("Test.java", "bogus", v1.LanguageJavaSource)},
+	}
+	now := metav1.Now().Rfc3339Copy()
+	it.Status = v1.IntegrationStatus{
+		Image:               "my-img",
+		BuildTimestamp:      &now,
+		DeploymentTimestamp: &now,
+	}
+
+	err = trait.pushGitOpsItInGitRepo(context.TODO(), &it, tmpGitDir, "fake")
+	require.Error(t, err)
+	assert.Contains(t, err.Error(), "escapes base directory")
+}
+
 // initFakeGitInmemoryRepo has the goal to create a fake a git repository into a given directory.
 // We can use this to simulate pull and push activities.
 func initFakeGitRepo(dirPath string) error {

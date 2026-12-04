@@ -147,7 +147,10 @@ func (t *gitOpsTrait) pushGitOpsItInGitRepo(ctx context.Context, it *v1.Integrat
 	}
 
 	// Generate Kustomize content (it may override upstream content)
-	ciCdDir := filepath.Join(dir, t.getIntegrationsDirectory())
+	ciCdDir, err := io.SanitizePath(dir, t.getIntegrationsDirectory())
+	if err != nil {
+		return err
+	}
 	err = os.MkdirAll(ciCdDir, io.FilePerm755)
 	if err != nil {
 		return err
@@ -177,7 +180,11 @@ func (t *gitOpsTrait) pushGitOpsItInGitRepo(ctx context.Context, it *v1.Integrat
 	}
 
 	// Commit and push new content
-	_, err = w.Add(t.getIntegrationsDirectory())
+	relCiCdDir, err := filepath.Rel(dir, ciCdDir)
+	if err != nil {
+		return err
+	}
+	_, err = w.Add(relCiCdDir)
 	if err != nil {
 		return err
 	}
