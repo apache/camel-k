@@ -7455,6 +7455,10 @@ spec:
                           You can use a fixed version (for example "3.2.3") or a semantic version (for example "3.x") which will try to resolve
                           to the best matching Catalog existing on the cluster (Default, the one provided by the operator version).
                         type: string
+                      skipObservabilityServices:
+                        description: Whether to skip the default Camel Observability
+                          Services dependency
+                        type: boolean
                     type: object
                   container:
                     description: The configuration of Container trait
@@ -7548,7 +7552,7 @@ spec:
                         type: string
                       runAsNonRoot:
                         description: Security Context RunAsNonRoot configuration (default
-                          false).
+                          true).
                         type: boolean
                       runAsUser:
                         description: 'Security Context RunAsUser configuration (default
@@ -9837,6 +9841,10 @@ spec:
                           You can use a fixed version (for example "3.2.3") or a semantic version (for example "3.x") which will try to resolve
                           to the best matching Catalog existing on the cluster (Default, the one provided by the operator version).
                         type: string
+                      skipObservabilityServices:
+                        description: Whether to skip the default Camel Observability
+                          Services dependency
+                        type: boolean
                     type: object
                   container:
                     description: The configuration of Container trait
@@ -9930,7 +9938,7 @@ spec:
                         type: string
                       runAsNonRoot:
                         description: Security Context RunAsNonRoot configuration (default
-                          false).
+                          true).
                         type: boolean
                       runAsUser:
                         description: 'Security Context RunAsUser configuration (default

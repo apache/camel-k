@@ -6824,6 +6824,13 @@ to the best matching Catalog existing on the cluster (Default, the one provided 
 
 A list of properties to be provided to the Integration runtime
 
+|`skipObservabilityServices` +
+bool
+|
+
+
+Whether to skip the default Camel Observability Services dependency
+
 
 |===
 
@@ -6994,7 +7001,7 @@ bool
 |
 
 
-Security Context RunAsNonRoot configuration (default false).
+Security Context RunAsNonRoot configuration (default true).
 
 |`seccompProfileType` +
 *https://kubernetes.io/docs/reference/generated/kubernetes-api/v1.36/#seccompprofiletype-v1-core[Kubernetes core/v1.SeccompProfileType]*
