@@ -32,10 +32,15 @@ RUN mkdir -p ${MAVEN_HOME}
 RUN mkdir -p ${MVN_REPO}
 
 # Prepare the maven wrapper required in the build Pod strategy
-COPY build/mvnw/mvnw.tar ${MVNW_DIR}
-RUN tar -xC ${MVNW_DIR} -f ${MVNW_DIR}mvnw.tar \
-    && rm -v ${MVNW_DIR}mvnw.tar \
+COPY build/_mvnw/mvnw ${MVNW_DIR}
+COPY build/_mvnw/mvnw.cmd ${MVNW_DIR}
+COPY build/_mvnw/mvnwDebug ${MVNW_DIR}
+COPY build/_mvnw/mvnwDebug.cmd ${MVNW_DIR}
+COPY build/_mvnw/.mvn ${MVNW_DIR}.mvn
+
+RUN chmod +x ${MVNW_DIR}mvnw ${MVNW_DIR}mvnwDebug \
     && sed -i "s;distributionUrl=.*;distributionUrl=${MAVEN_DIST_URL};" ${MVNW_DIR}.mvn/wrapper/maven-wrapper.properties
+
 # Used by mvnw to download maven dist into it
 ENV MAVEN_USER_HOME="${MAVEN_HOME}"
 # Install a default mvnw distribution at build time
