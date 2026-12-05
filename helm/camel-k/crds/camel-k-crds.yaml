@@ -5388,6 +5388,14 @@ spec:
                           marked with `camel.apache.org/integration` label to be taken in account. The resource will be watched for any kind change, also for
                           changes in metadata.
                         type: boolean
+                      projectedVolumes:
+                        description: Enable projected volumes for resources targeting
+                          the same directory. When enabled, matching ConfigMaps and
+                          Secrets are combined into one projected volume. For resources
+                          selecting a key and targeting a file path, the selected
+                          key is projected at that file name. Duplicate destination
+                          paths are rejected. The default is false.
+                        type: boolean
                       resources:
                         description: |-
                           A list of resources (text or binary content) pointing to configmap/secret.
@@ -7985,6 +7993,14 @@ spec:
                           marked with `camel.apache.org/integration` label to be taken in account. The resource will be watched for any kind change, also for
                           changes in metadata.
                         type: boolean
+                      projectedVolumes:
+                        description: Enable projected volumes for resources targeting
+                          the same directory. When enabled, matching ConfigMaps and
+                          Secrets are combined into one projected volume. For resources
+                          selecting a key and targeting a file path, the selected
+                          key is projected at that file name. Duplicate destination
+                          paths are rejected. The default is false.
+                        type: boolean
                       resources:
                         description: |-
                           A list of resources (text or binary content) pointing to configmap/secret.
@@ -10543,6 +10559,14 @@ spec:
                           marked with `camel.apache.org/integration` label to be taken in account. The resource will be watched for any kind change, also for
                           changes in metadata.
                         type: boolean
+                      projectedVolumes:
+                        description: Enable projected volumes for resources targeting
+                          the same directory. When enabled, matching ConfigMaps and
+                          Secrets are combined into one projected volume. For resources
+                          selecting a key and targeting a file path, the selected
+                          key is projected at that file name. Duplicate destination
+                          paths are rejected. The default is false.
+                        type: boolean
                       resources:
                         description: |-
                           A list of resources (text or binary content) pointing to configmap/secret.
@@ -13088,6 +13112,14 @@ spec:
                           Enable "hot reload" when a secret/configmap mounted is edited (default `false`). The configmap/secret must be
                           marked with `camel.apache.org/integration` label to be taken in account. The resource will be watched for any kind change, also for
                           changes in metadata.
+                        type: boolean
+                      projectedVolumes:
+                        description: Enable projected volumes for resources targeting
+                          the same directory. When enabled, matching ConfigMaps and
+                          Secrets are combined into one projected volume. For resources
+                          selecting a key and targeting a file path, the selected
+                          key is projected at that file name. Duplicate destination
+                          paths are rejected. The default is false.
                         type: boolean
                       resources:
                         description: |-
@@ -22706,6 +22738,14 @@ spec:
                           marked with `camel.apache.org/integration` label to be taken in account. The resource will be watched for any kind change, also for
                           changes in metadata.
                         type: boolean
+                      projectedVolumes:
+                        description: Enable projected volumes for resources targeting
+                          the same directory. When enabled, matching ConfigMaps and
+                          Secrets are combined into one projected volume. For resources
+                          selecting a key and targeting a file path, the selected
+                          key is projected at that file name. Duplicate destination
+                          paths are rejected. The default is false.
+                        type: boolean
                       resources:
                         description: |-
                           A list of resources (text or binary content) pointing to configmap/secret.
@@ -25139,6 +25179,14 @@ spec:
                           Enable "hot reload" when a secret/configmap mounted is edited (default `false`). The configmap/secret must be
                           marked with `camel.apache.org/integration` label to be taken in account. The resource will be watched for any kind change, also for
                           changes in metadata.
+                        type: boolean
+                      projectedVolumes:
+                        description: Enable projected volumes for resources targeting
+                          the same directory. When enabled, matching ConfigMaps and
+                          Secrets are combined into one projected volume. For resources
+                          selecting a key and targeting a file path, the selected
+                          key is projected at that file name. Duplicate destination
+                          paths are rejected. The default is false.
                         type: boolean
                       resources:
                         description: |-
@@ -36120,6 +36168,14 @@ spec:
                               marked with `camel.apache.org/integration` label to be taken in account. The resource will be watched for any kind change, also for
                               changes in metadata.
                             type: boolean
+                          projectedVolumes:
+                            description: Enable projected volumes for resources targeting
+                              the same directory. When enabled, matching ConfigMaps
+                              and Secrets are combined into one projected volume.
+                              For resources selecting a key and targeting a file path,
+                              the selected key is projected at that file name. Duplicate
+                              destination paths are rejected. The default is false.
+                            type: boolean
                           resources:
                             description: |-
                               A list of resources (text or binary content) pointing to configmap/secret.
@@ -38471,6 +38527,14 @@ spec:
                           Enable "hot reload" when a secret/configmap mounted is edited (default `false`). The configmap/secret must be
                           marked with `camel.apache.org/integration` label to be taken in account. The resource will be watched for any kind change, also for
                           changes in metadata.
+                        type: boolean
+                      projectedVolumes:
+                        description: Enable projected volumes for resources targeting
+                          the same directory. When enabled, matching ConfigMaps and
+                          Secrets are combined into one projected volume. For resources
+                          selecting a key and targeting a file path, the selected
+                          key is projected at that file name. Duplicate destination
+                          paths are rejected. The default is false.
                         type: boolean
                       resources:
                         description: |-
