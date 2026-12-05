@@ -362,7 +362,7 @@ func (t *mountTrait) mountResources(
 			t.mountResource(vols, mnts, icnts, group[0])
 			continue
 		}
-		if err := t.mountProjectedResources(e, vols, mnts, icnts, mountPath, group); err != nil {
+		if err := t.mountProjectedResources(vols, mnts, icnts, mountPath, group); err != nil {
 			return err
 		}
 	}
@@ -374,7 +374,6 @@ func (t *mountTrait) mountResources(
 // Destination conflicts are validated when the selected keys make their paths explicit.
 // Unfiltered sources are passed to Kubernetes without reading their contents.
 func (t *mountTrait) mountProjectedResources(
-	e *Environment,
 	vols *[]corev1.Volume,
 	mnts *[]corev1.VolumeMount,
 	icnts *[]corev1.Container,
