@@ -5393,8 +5393,10 @@ spec:
                           the same directory. When enabled, matching ConfigMaps and
                           Secrets are combined into one projected volume. For resources
                           selecting a key and targeting a file path, the selected
-                          key is projected at that file name. Duplicate destination
-                          paths are rejected. The default is false.
+                          key is projected at that file name. Explicit destination path
+                          conflicts between selected keys are rejected. The operator does
+                          not read ConfigMap or Secret contents to discover keys; unfiltered
+                          sources are projected directly by Kubernetes. The default is false.
                         type: boolean
                       resources:
                         description: |-
@@ -7998,8 +8000,10 @@ spec:
                           the same directory. When enabled, matching ConfigMaps and
                           Secrets are combined into one projected volume. For resources
                           selecting a key and targeting a file path, the selected
-                          key is projected at that file name. Duplicate destination
-                          paths are rejected. The default is false.
+                          key is projected at that file name. Explicit destination path
+                          conflicts between selected keys are rejected. The operator does
+                          not read ConfigMap or Secret contents to discover keys; unfiltered
+                          sources are projected directly by Kubernetes. The default is false.
                         type: boolean
                       resources:
                         description: |-
@@ -10564,8 +10568,10 @@ spec:
                           the same directory. When enabled, matching ConfigMaps and
                           Secrets are combined into one projected volume. For resources
                           selecting a key and targeting a file path, the selected
-                          key is projected at that file name. Duplicate destination
-                          paths are rejected. The default is false.
+                          key is projected at that file name. Explicit destination path
+                          conflicts between selected keys are rejected. The operator does
+                          not read ConfigMap or Secret contents to discover keys; unfiltered
+                          sources are projected directly by Kubernetes. The default is false.
                         type: boolean
                       resources:
                         description: |-
@@ -13118,8 +13124,10 @@ spec:
                           the same directory. When enabled, matching ConfigMaps and
                           Secrets are combined into one projected volume. For resources
                           selecting a key and targeting a file path, the selected
-                          key is projected at that file name. Duplicate destination
-                          paths are rejected. The default is false.
+                          key is projected at that file name. Explicit destination path
+                          conflicts between selected keys are rejected. The operator does
+                          not read ConfigMap or Secret contents to discover keys; unfiltered
+                          sources are projected directly by Kubernetes. The default is false.
                         type: boolean
                       resources:
                         description: |-
@@ -22743,8 +22751,10 @@ spec:
                           the same directory. When enabled, matching ConfigMaps and
                           Secrets are combined into one projected volume. For resources
                           selecting a key and targeting a file path, the selected
-                          key is projected at that file name. Duplicate destination
-                          paths are rejected. The default is false.
+                          key is projected at that file name. Explicit destination path
+                          conflicts between selected keys are rejected. The operator does
+                          not read ConfigMap or Secret contents to discover keys; unfiltered
+                          sources are projected directly by Kubernetes. The default is false.
                         type: boolean
                       resources:
                         description: |-
@@ -25185,8 +25195,10 @@ spec:
                           the same directory. When enabled, matching ConfigMaps and
                           Secrets are combined into one projected volume. For resources
                           selecting a key and targeting a file path, the selected
-                          key is projected at that file name. Duplicate destination
-                          paths are rejected. The default is false.
+                          key is projected at that file name. Explicit destination path
+                          conflicts between selected keys are rejected. The operator does
+                          not read ConfigMap or Secret contents to discover keys; unfiltered
+                          sources are projected directly by Kubernetes. The default is false.
                         type: boolean
                       resources:
                         description: |-
@@ -38533,8 +38545,10 @@ spec:
                           the same directory. When enabled, matching ConfigMaps and
                           Secrets are combined into one projected volume. For resources
                           selecting a key and targeting a file path, the selected
-                          key is projected at that file name. Duplicate destination
-                          paths are rejected. The default is false.
+                          key is projected at that file name. Explicit destination path
+                          conflicts between selected keys are rejected. The operator does
+                          not read ConfigMap or Secret contents to discover keys; unfiltered
+                          sources are projected directly by Kubernetes. The default is false.
                         type: boolean
                       resources:
                         description: |-
