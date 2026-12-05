@@ -756,19 +756,8 @@ func TestCACertVolume(t *testing.T) {
 }
 
 func TestMountProjectedVolumes(t *testing.T) {
-	configMap := corev1.ConfigMap{
-		ObjectMeta: metav1.ObjectMeta{Name: "projected-cm", Namespace: "default"},
-		Data:       map[string]string{"file1.txt": "configmap content"},
-	}
-	secret := corev1.Secret{
-		ObjectMeta: metav1.ObjectMeta{Name: "projected-secret", Namespace: "default"},
-		Data:       map[string][]byte{"file2.txt": []byte("secret content")},
-	}
 	traitCatalog := NewCatalog(nil)
 	e := getNominalEnv(t, traitCatalog)
-	fakeClient, err := internal.NewFakeClient(&configMap, &secret)
-	require.NoError(t, err)
-	e.Client = fakeClient
 
 	mount := &mountTrait{MountTrait: traitv1.MountTrait{ProjectedVolumes: true}}
 	resources := make([]*utilResource.Config, 0, 2)
@@ -825,24 +814,13 @@ func TestMountProjectedVolumesWithSelectedKeys(t *testing.T) {
 }
 
 func TestMountProjectedVolumesRejectDuplicatePaths(t *testing.T) {
-	configMap1 := corev1.ConfigMap{
-		ObjectMeta: metav1.ObjectMeta{Name: "projected-cm-1", Namespace: "default"},
-		Data:       map[string]string{"duplicate.txt": "first"},
-	}
-	configMap2 := corev1.ConfigMap{
-		ObjectMeta: metav1.ObjectMeta{Name: "projected-cm-2", Namespace: "default"},
-		Data:       map[string]string{"duplicate.txt": "second"},
-	}
 	traitCatalog := NewCatalog(nil)
 	e := getNominalEnv(t, traitCatalog)
-	fakeClient, err := internal.NewFakeClient(&configMap1, &configMap2)
-	require.NoError(t, err)
-	e.Client = fakeClient
 	mount := &mountTrait{MountTrait: traitv1.MountTrait{ProjectedVolumes: true}}
 	resources := make([]*utilResource.Config, 0, 2)
 	for _, item := range []string{
-		"configmap:projected-cm-1@/etc/camel/resources",
-		"configmap:projected-cm-2@/etc/camel/resources",
+		"configmap:projected-cm-1/duplicate@/etc/camel/resources/duplicate.txt",
+		"configmap:projected-cm-2/duplicate@/etc/camel/resources/duplicate.txt",
 	} {
 		conf, parseErr := utilResource.ParseResource(item)
 		require.NoError(t, parseErr)
@@ -868,17 +846,6 @@ func TestMountTraitAppliesProjectedVolumes(t *testing.T) {
 			"secret:projected-secret@/etc/camel/resources",
 		},
 	}
-
-	configMap := &corev1.ConfigMap{
-		ObjectMeta: metav1.ObjectMeta{Name: "projected-cm", Namespace: environment.Integration.Namespace},
-		Data:       map[string]string{"file1.txt": "configmap content"},
-	}
-	secret := &corev1.Secret{
-		ObjectMeta: metav1.ObjectMeta{Name: "projected-secret", Namespace: environment.Integration.Namespace},
-		Data:       map[string][]byte{"file2.txt": []byte("secret content")},
-	}
-	require.NoError(t, environment.Client.Create(environment.Ctx, configMap))
-	require.NoError(t, environment.Client.Create(environment.Ctx, secret))
 
 	conditions, traits, err := traitCatalog.apply(environment)
 	require.NoError(t, err)
