@@ -58,7 +58,7 @@ runs:
         sudo apt-get install docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin
 
     - name: Set up QEMU (required by multi platform build)
-      uses: docker/setup-qemu-action@96fe6ef7f33517b61c61be40b68a1882f3264fb8
+      uses: docker/setup-qemu-action@99012661954931238ded8c8b007157a8430204e1
       
     - name: Get nightly version and update date
       shell: bash
