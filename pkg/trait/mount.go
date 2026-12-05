@@ -21,7 +21,6 @@ import (
 	"fmt"
 	"path"
 	"path/filepath"
-
 	"strings"
 
 	appsv1 "k8s.io/api/apps/v1"
