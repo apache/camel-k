@@ -18,6 +18,7 @@ limitations under the License.
 package trait
 
 import (
+	"fmt"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -55,6 +56,9 @@ func TestHealthTrait(t *testing.T) {
 			},
 			Status: v1.IntegrationStatus{
 				Phase: v1.IntegrationPhaseDeploying,
+				Dependencies: []string{
+					fmt.Sprintf("mvn:%s:%s", v1.MavenQuarkusGroupID, v1.CamelQuarkusObservabilityServicesArtifactID),
+				},
 			},
 			Spec: v1.IntegrationSpec{
 				Traits: v1.Traits{
@@ -298,4 +302,81 @@ func TestApplyHealthTraitSyntheticKit(t *testing.T) {
 	assert.Equal(t, "/my-startup", environment.GetIntegrationContainer().StartupProbe.HTTPGet.Path)
 	assert.Equal(t, corev1.URISchemeHTTP, environment.GetIntegrationContainer().StartupProbe.HTTPGet.Scheme)
 	assert.Equal(t, "8080", environment.GetIntegrationContainer().StartupProbe.HTTPGet.Port.String())
+}
+
+func TestHealthTraitPlainQuarkusRuntimeWithNoObsSvc(t *testing.T) {
+	catalog, err := camel.DefaultCatalog()
+	catalog.Runtime.Provider = v1.RuntimeProviderPlainQuarkus
+	require.NoError(t, err)
+
+	client, _ := internal.NewFakeClient()
+	traitCatalog := NewCatalog(nil)
+
+	environment := Environment{
+		CamelCatalog: catalog,
+		Catalog:      traitCatalog,
+		Client:       client,
+		Integration: &v1.Integration{
+			ObjectMeta: metav1.ObjectMeta{
+				Name:      ServiceTestName,
+				Namespace: "ns",
+			},
+			Status: v1.IntegrationStatus{
+				Phase: v1.IntegrationPhaseDeploying,
+			},
+			Spec: v1.IntegrationSpec{
+				Traits: v1.Traits{
+					Health: &trait.HealthTrait{
+						Trait: trait.Trait{
+							Enabled: ptr.To(true),
+						},
+						LivenessProbeEnabled:  ptr.To(true),
+						ReadinessProbeEnabled: ptr.To(true),
+					},
+				},
+			},
+		},
+		IntegrationKit: &v1.IntegrationKit{
+			Status: v1.IntegrationKitStatus{
+				Phase: v1.IntegrationKitPhaseReady,
+			},
+		},
+		Platform: platform.Platform{
+			PublishStrategy:     v1.IntegrationPlatformBuildPublishStrategyJib,
+			Registry:            v1.RegistrySpec{Address: "registry"},
+			BuildRuntimeVersion: catalog.Runtime.Version,
+		},
+		EnvVars:        make([]corev1.EnvVar, 0),
+		ExecutedTraits: make([]Trait, 0),
+		Resources:      kubernetes.NewCollection(),
+	}
+	_, _, err = traitCatalog.apply(&environment)
+	require.NoError(t, err)
+
+	d := environment.Resources.GetDeploymentForIntegration(environment.Integration)
+	assert.NotNil(t, d)
+	assert.Len(t, d.Spec.Template.Spec.Containers, 1)
+	assert.NotNil(t, d.Spec.Template.Spec.Containers[0].LivenessProbe)
+	assert.Equal(t, defaultQuarkusLivenessProbePath, d.Spec.Template.Spec.Containers[0].LivenessProbe.HTTPGet.Path)
+	assert.Equal(t, defaultQuarkusHealthPort, d.Spec.Template.Spec.Containers[0].LivenessProbe.HTTPGet.Port.IntVal)
+	assert.NotNil(t, d.Spec.Template.Spec.Containers[0].ReadinessProbe)
+	assert.Equal(t, defaultQuarkusReadinessProbePath, d.Spec.Template.Spec.Containers[0].ReadinessProbe.HTTPGet.Path)
+	assert.Equal(t, defaultQuarkusHealthPort, d.Spec.Template.Spec.Containers[0].ReadinessProbe.HTTPGet.Port.IntVal)
+	assert.Nil(t, d.Spec.Template.Spec.Containers[0].StartupProbe)
+
+	// Change traits configuration
+	environment.Integration.Spec.Traits.Health.LivenessProbeEnabled = ptr.To(false)
+	environment.Integration.Spec.Traits.Health.ReadinessProbeEnabled = ptr.To(false)
+	environment.Integration.Spec.Traits.Health.StartupProbeEnabled = ptr.To(true)
+
+	_, _, err = traitCatalog.apply(&environment)
+	require.NoError(t, err)
+	d = environment.Resources.GetDeploymentForIntegration(environment.Integration)
+	assert.NotNil(t, d)
+	assert.Len(t, d.Spec.Template.Spec.Containers, 1)
+	assert.Nil(t, d.Spec.Template.Spec.Containers[0].LivenessProbe)
+	assert.Nil(t, d.Spec.Template.Spec.Containers[0].ReadinessProbe)
+	assert.NotNil(t, d.Spec.Template.Spec.Containers[0].StartupProbe)
+	assert.Equal(t, defaultQuarkusStartupProbePath, d.Spec.Template.Spec.Containers[0].StartupProbe.HTTPGet.Path)
+	assert.Equal(t, defaultQuarkusHealthPort, d.Spec.Template.Spec.Containers[0].StartupProbe.HTTPGet.Port.IntVal)
 }

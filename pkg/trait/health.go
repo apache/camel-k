@@ -20,6 +20,7 @@ package trait
 import (
 	"errors"
 	"fmt"
+	"slices"
 	"sort"
 
 	corev1 "k8s.io/api/core/v1"
@@ -102,52 +103,7 @@ func (t *healthTrait) Configure(e *Environment) (bool, *TraitCondition, error) {
 		}
 	}
 
-	t.setProbesValues(e)
-
 	return ptr.Deref(t.Enabled, true), nil, nil
-}
-
-func (t *healthTrait) setProbesValues(e *Environment) {
-	// values are taken by trait configuration as priority
-	t.probesLivenessPath = t.LivenessProbe
-	t.probesReadinessPath = t.ReadinessProbe
-	t.probesStartupPath = t.StartupProbe
-	// Default is 8080 anyway
-	t.probesPort = defaultQuarkusHealthPort
-
-	if e.CamelCatalog == nil {
-		// Likely it is a self managed build integration
-		return
-	}
-	isOlderCamelKRuntime := e.CamelCatalog.Runtime.Provider == v1.RuntimeProviderQuarkus
-	t.probesPort = defaultObsSvcHealthPort
-	if isOlderCamelKRuntime {
-		t.probesPort = defaultQuarkusHealthPort
-	}
-
-	if t.probesLivenessPath == "" {
-		if isOlderCamelKRuntime {
-			t.probesLivenessPath = defaultQuarkusLivenessProbePath
-		} else {
-			t.probesLivenessPath = defaultObsSvcLivenessProbePath
-		}
-	}
-
-	if t.probesReadinessPath == "" {
-		if isOlderCamelKRuntime {
-			t.probesReadinessPath = defaultQuarkusReadinessProbePath
-		} else {
-			t.probesReadinessPath = defaultObsSvcReadinessProbePath
-		}
-	}
-
-	if t.probesStartupPath == "" {
-		if isOlderCamelKRuntime {
-			t.probesStartupPath = defaultQuarkusStartupProbePath
-		} else {
-			t.probesStartupPath = defaultObsSvcStartupProbePath
-		}
-	}
 }
 
 func (t *healthTrait) Apply(e *Environment) error {
@@ -160,6 +116,8 @@ func (t *healthTrait) Apply(e *Environment) error {
 
 		return nil
 	}
+
+	t.setProbesValues(e)
 
 	if !ptr.Deref(t.LivenessProbeEnabled, false) && !ptr.Deref(t.ReadinessProbeEnabled, true) && !ptr.Deref(t.StartupProbeEnabled, false) {
 		return nil
@@ -182,6 +140,54 @@ func addCamelHealthCapabilityDependency(e *Environment) {
 		}
 		// sort the dependencies to get always the same list if they don't change
 		sort.Strings(e.Integration.Status.Dependencies)
+	}
+}
+
+func hasObservabilityServicesDependency(e *Environment) bool {
+	return slices.Contains(e.Integration.Status.Dependencies, fmt.Sprintf("mvn:%s:%s", v1.MavenQuarkusGroupID, v1.CamelQuarkusObservabilityServicesArtifactID))
+}
+
+func (t *healthTrait) setProbesValues(e *Environment) {
+	// values are taken by trait configuration as priority
+	t.probesLivenessPath = t.LivenessProbe
+	t.probesReadinessPath = t.ReadinessProbe
+	t.probesStartupPath = t.StartupProbe
+	// Default is 8080 anyway
+	t.probesPort = defaultQuarkusHealthPort
+
+	if e.CamelCatalog == nil {
+		// Likely it is a self managed build integration
+		return
+	}
+
+	hasObsSvc := hasObservabilityServicesDependency(e)
+	t.probesPort = defaultQuarkusHealthPort
+	if hasObsSvc {
+		t.probesPort = defaultObsSvcHealthPort
+	}
+
+	if t.probesLivenessPath == "" {
+		if hasObsSvc {
+			t.probesLivenessPath = defaultObsSvcLivenessProbePath
+		} else {
+			t.probesLivenessPath = defaultQuarkusLivenessProbePath
+		}
+	}
+
+	if t.probesReadinessPath == "" {
+		if hasObsSvc {
+			t.probesReadinessPath = defaultObsSvcReadinessProbePath
+		} else {
+			t.probesReadinessPath = defaultQuarkusReadinessProbePath
+		}
+	}
+
+	if t.probesStartupPath == "" {
+		if hasObsSvc {
+			t.probesStartupPath = defaultObsSvcStartupProbePath
+		} else {
+			t.probesStartupPath = defaultQuarkusStartupProbePath
+		}
 	}
 }
 
