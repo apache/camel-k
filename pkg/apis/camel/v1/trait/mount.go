@@ -35,7 +35,7 @@ type MountTrait struct {
 	// The destination path can be either a default location or any path specified by the user.
 	// Syntax: [configmap|secret]:name[/key][@path], where name represents the resource name, key optionally represents the resource key to be filtered and path represents the destination path
 	Resources []string `json:"resources,omitempty" property:"resources"`
-	// Enable projected volumes for resources targeting the same directory. When enabled, matching ConfigMaps and Secrets are combined into one projected volume. For resources selecting a key and targeting a file path, the selected key is projected at that file name. Duplicate destination paths are rejected. The default is false.
+	// Enable projected volumes for resources targeting the same directory. When enabled, matching ConfigMaps and Secrets are combined into one projected volume. For resources selecting a key and targeting a file path, the selected key is projected at that file name. Explicit destination path conflicts between selected keys are rejected. The operator does not read ConfigMap or Secret contents to discover keys; unfiltered sources are projected directly by Kubernetes. The default is false.
 	ProjectedVolumes bool `json:"projectedVolumes,omitempty" property:"projected-volumes"`
 	// A list of Persistent Volume Claims to be mounted. Syntax: [pvcname:/container/path]. If the PVC is not found, the Integration fails.
 	// You can use the syntax [pvcname:/container/path:size:accessMode<:storageClass>] to create a dynamic PVC based on the Storage Class provided
