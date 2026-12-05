@@ -494,7 +494,12 @@ images: build image-build build-kamel-platform
 
 image-build:
 	@echo "####### Building Camel K operator jdk $(BASE_IMAGE_VERSION) arch $(IMAGE_ARCH) container image..."
+	@echo "####### Extracting mvnw tar..."
+	mkdir -p build/_mvnw
+	tar -xC build/_mvnw -f build/mvnw/mvnw.tar
+	@echo "####### Filling M2 repo (if any)..."
 	mkdir -p build/_maven_output
+	@echo "####### Building the container image..."
 	docker buildx build --target $(TARGET_STAGE) \
 		--platform=linux/$(IMAGE_ARCH) \
 		--build-arg CK_BASE_IMAGE=$(BASE_IMAGE) \
