@@ -48,7 +48,9 @@ build/_kamelets
 build/maven/target/
 build/maven
 build/m2
+build/_mvnw
 _scratch/
+xtmp
 
 # YAKS test output
 .yaks-jbang/
