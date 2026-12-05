@@ -18,6 +18,7 @@ limitations under the License.
 package trait
 
 import (
+	"fmt"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -435,7 +436,8 @@ func TestDependenciesTraitSkipObservabilityServices(t *testing.T) {
 	require.NoError(t, err)
 
 	assert.Contains(t, e.Integration.Status.Dependencies, "mvn:org.apache.camel.quarkus:camel-quarkus-core")
-	assert.NotContains(t, e.Integration.Status.Dependencies, "mvn:org.apache.camel.quarkus:camel-quarkus-observability-services")
+	assert.NotContains(t, e.Integration.Status.Dependencies,
+		fmt.Sprintf("mvn:%s:%s", v1.MavenQuarkusGroupID, v1.CamelQuarkusObservabilityServicesArtifactID))
 }
 
 func TestDependenciesTraitObservabilityServicesDefault(t *testing.T) {
@@ -472,5 +474,6 @@ func TestDependenciesTraitObservabilityServicesDefault(t *testing.T) {
 	require.NoError(t, err)
 
 	assert.Contains(t, e.Integration.Status.Dependencies, "mvn:org.apache.camel.quarkus:camel-quarkus-core")
-	assert.Contains(t, e.Integration.Status.Dependencies, "mvn:org.apache.camel.quarkus:camel-quarkus-observability-services")
+	assert.Contains(t, e.Integration.Status.Dependencies,
+		fmt.Sprintf("mvn:%s:%s", v1.MavenQuarkusGroupID, v1.CamelQuarkusObservabilityServicesArtifactID))
 }
