@@ -9053,6 +9053,16 @@ spec:
                           marked with `camel.apache.org/integration` label to be taken in account. The resource will be watched for any kind change, also for
                           changes in metadata.
                         type: boolean
+                      projectedVolumes:
+                        description: Enable projected volumes for resources targeting
+                          the same directory. When enabled, matching ConfigMaps and
+                          Secrets are combined into one projected volume. For resources
+                          selecting a key and targeting a file path, the selected
+                          key is projected at that file name. Explicit destination path
+                          conflicts between selected keys are rejected. The operator does
+                          not read ConfigMap or Secret contents to discover keys; unfiltered
+                          sources are projected directly by Kubernetes. The default is false.
+                        type: boolean
                       resources:
                         description: |-
                           A list of resources (text or binary content) pointing to configmap/secret.
@@ -11486,6 +11496,16 @@ spec:
                           Enable "hot reload" when a secret/configmap mounted is edited (default `false`). The configmap/secret must be
                           marked with `camel.apache.org/integration` label to be taken in account. The resource will be watched for any kind change, also for
                           changes in metadata.
+                        type: boolean
+                      projectedVolumes:
+                        description: Enable projected volumes for resources targeting
+                          the same directory. When enabled, matching ConfigMaps and
+                          Secrets are combined into one projected volume. For resources
+                          selecting a key and targeting a file path, the selected
+                          key is projected at that file name. Explicit destination path
+                          conflicts between selected keys are rejected. The operator does
+                          not read ConfigMap or Secret contents to discover keys; unfiltered
+                          sources are projected directly by Kubernetes. The default is false.
                         type: boolean
                       resources:
                         description: |-

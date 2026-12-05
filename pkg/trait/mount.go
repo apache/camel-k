@@ -158,12 +158,16 @@ func (t *mountTrait) configureVolumesAndMounts(
 			return parseErr
 		}
 	}
+	resources := make([]*utilResource.Config, 0, len(t.Resources))
 	for _, r := range t.Resources {
-		if res, parseErr := utilResource.ParseResource(r); parseErr == nil {
-			t.mountResource(vols, mnts, icnts, res)
-		} else {
+		res, parseErr := utilResource.ParseResource(r)
+		if parseErr != nil {
 			return parseErr
 		}
+		resources = append(resources, res)
+	}
+	if err := t.mountResources(e, vols, mnts, icnts, resources); err != nil {
+		return err
 	}
 	for _, v := range t.Volumes {
 		volume, volumeMount, parseErr := ParseAndCreateVolume(e, v)
@@ -309,6 +313,127 @@ func (t *mountTrait) configureCamelVolumesAndMounts(e *Environment, vols *[]core
 			}
 		})
 	}
+}
+
+// mountResources mounts resources individually by default. When projected volumes are enabled,
+// resources targeting the same directory are combined into a single projected volume.
+func (t *mountTrait) mountResources(
+	e *Environment,
+	vols *[]corev1.Volume,
+	mnts *[]corev1.VolumeMount,
+	icnts *[]corev1.Container,
+	resources []*utilResource.Config,
+) error {
+	if !t.ProjectedVolumes {
+		for _, conf := range resources {
+			t.mountResource(vols, mnts, icnts, conf)
+		}
+
+		return nil
+	}
+
+	groups := make(map[string][]*utilResource.Config)
+	var groupOrder []string
+	var standalone []*utilResource.Config
+	for _, conf := range resources {
+		if conf.DestinationPath() == "" {
+			standalone = append(standalone, conf)
+			continue
+		}
+
+		mountPath := conf.DestinationPath()
+		if conf.Key() != "" {
+			mountPath = filepath.Dir(mountPath)
+		}
+		mountPath = filepath.Clean(mountPath)
+		if _, exists := groups[mountPath]; !exists {
+			groupOrder = append(groupOrder, mountPath)
+		}
+		groups[mountPath] = append(groups[mountPath], conf)
+	}
+
+	for _, conf := range standalone {
+		t.mountResource(vols, mnts, icnts, conf)
+	}
+	for _, mountPath := range groupOrder {
+		group := groups[mountPath]
+		if len(group) == 1 {
+			t.mountResource(vols, mnts, icnts, group[0])
+			continue
+		}
+		if err := t.mountProjectedResources(vols, mnts, icnts, mountPath, group); err != nil {
+			return err
+		}
+	}
+
+	return nil
+}
+
+// mountProjectedResources combines ConfigMap and Secret resources into one projected volume.
+// Destination conflicts are validated when the selected keys make their paths explicit.
+// Unfiltered sources are passed to Kubernetes without reading their contents.
+func (t *mountTrait) mountProjectedResources(
+	vols *[]corev1.Volume,
+	mnts *[]corev1.VolumeMount,
+	icnts *[]corev1.Container,
+	mountPath string,
+	resources []*utilResource.Config,
+) error {
+	projections := make([]corev1.VolumeProjection, 0, len(resources))
+	seenPaths := make(map[string]string)
+	var seenPathOrder []string
+
+	for _, conf := range resources {
+		var items []corev1.KeyToPath
+		if conf.Key() != "" {
+			fileName := filepath.Base(conf.DestinationPath())
+			items = []corev1.KeyToPath{{Key: conf.Key(), Path: fileName}}
+			for _, existingPath := range seenPathOrder {
+				if fileName == existingPath || strings.HasPrefix(fileName, existingPath+"/") || strings.HasPrefix(existingPath, fileName+"/") {
+					return fmt.Errorf("projected volume mount path %q conflicts with %q requested by %s (also requested by %s)", fileName, existingPath, seenPaths[existingPath], conf.String())
+				}
+			}
+			seenPaths[fileName] = conf.String()
+			seenPathOrder = append(seenPathOrder, fileName)
+		}
+		// When no key is selected, keep Items nil so Kubernetes projects all keys,
+		// including keys added after the Integration has been deployed. Do not GET
+		// ConfigMaps or Secrets here: the pod volume references are sufficient.
+		switch conf.StorageType() {
+		case utilResource.StorageTypeConfigmap:
+			projections = append(projections, corev1.VolumeProjection{
+				ConfigMap: &corev1.ConfigMapProjection{
+					LocalObjectReference: corev1.LocalObjectReference{Name: conf.Name()},
+					Items:                items,
+				},
+			})
+		case utilResource.StorageTypeSecret:
+			projections = append(projections, corev1.VolumeProjection{
+				Secret: &corev1.SecretProjection{
+					LocalObjectReference: corev1.LocalObjectReference{Name: conf.Name()},
+					Items:                items,
+				},
+			})
+		default:
+			return fmt.Errorf("unsupported projected resource storage type %s", conf.StorageType())
+		}
+	}
+
+	volumeName, _ := sanitizeVolumeName("projected-"+filepath.Base(mountPath), vols)
+	volume := corev1.Volume{
+		Name: volumeName,
+		VolumeSource: corev1.VolumeSource{
+			Projected: &corev1.ProjectedVolumeSource{Sources: projections},
+		},
+	}
+	volumeMount := getMount(volumeName, mountPath, "", true)
+	*vols = append(*vols, volume)
+	*mnts = append(*mnts, *volumeMount)
+	for i := range *icnts {
+		(*icnts)[i].VolumeMounts = append((*icnts)[i].VolumeMounts, *volumeMount)
+	}
+
+	return nil
 }
 
 // mountResource add the resource to volumes and mounts and return the final path where the resource is mounted.
