@@ -21,13 +21,12 @@ import (
 	"fmt"
 	"path"
 	"path/filepath"
-	"sort"
+
 	"strings"
 
 	appsv1 "k8s.io/api/apps/v1"
 	batchv1 "k8s.io/api/batch/v1"
 	corev1 "k8s.io/api/core/v1"
-	"k8s.io/apimachinery/pkg/types"
 
 	v1 "github.com/apache/camel-k/v2/pkg/apis/camel/v1"
 	traitv1 "github.com/apache/camel-k/v2/pkg/apis/camel/v1/trait"
@@ -372,7 +371,8 @@ func (t *mountTrait) mountResources(
 }
 
 // mountProjectedResources combines ConfigMap and Secret resources into one projected volume.
-// Duplicate destination paths are rejected rather than relying on Kubernetes projection precedence.
+// Destination conflicts are validated when the selected keys make their paths explicit.
+// Unfiltered sources are passed to Kubernetes without reading their contents.
 func (t *mountTrait) mountProjectedResources(
 	e *Environment,
 	vols *[]corev1.Volume,
@@ -387,31 +387,20 @@ func (t *mountTrait) mountProjectedResources(
 
 	for _, conf := range resources {
 		var items []corev1.KeyToPath
-		var projectedPaths []string
 		if conf.Key() != "" {
 			fileName := filepath.Base(conf.DestinationPath())
 			items = []corev1.KeyToPath{{Key: conf.Key(), Path: fileName}}
-			projectedPaths = []string{fileName}
-		} else {
-			// Leave Items nil so newly added keys continue to be projected without
-			// requiring the Integration pod to be recreated.
-			keys, err := t.projectedResourceKeys(e, conf)
-			if err != nil {
-				return err
-			}
-			projectedPaths = keys
-		}
-
-		for _, projectedPath := range projectedPaths {
 			for _, existingPath := range seenPathOrder {
-				if projectedPath == existingPath || strings.HasPrefix(projectedPath, existingPath+"/") || strings.HasPrefix(existingPath, projectedPath+"/") {
-					return fmt.Errorf("projected volume mount path %q conflicts with %q requested by %s (also requested by %s)", projectedPath, existingPath, seenPaths[existingPath], conf.String())
+				if fileName == existingPath || strings.HasPrefix(fileName, existingPath+"/") || strings.HasPrefix(existingPath, fileName+"/") {
+					return fmt.Errorf("projected volume mount path %q conflicts with %q requested by %s (also requested by %s)", fileName, existingPath, seenPaths[existingPath], conf.String())
 				}
 			}
-			seenPaths[projectedPath] = conf.String()
-			seenPathOrder = append(seenPathOrder, projectedPath)
+			seenPaths[fileName] = conf.String()
+			seenPathOrder = append(seenPathOrder, fileName)
 		}
-
+		// When no key is selected, keep Items nil so Kubernetes projects all keys,
+		// including keys added after the Integration has been deployed. Do not GET
+		// ConfigMaps or Secrets here: the pod volume references are sufficient.
 		switch conf.StorageType() {
 		case utilResource.StorageTypeConfigmap:
 			projections = append(projections, corev1.VolumeProjection{
@@ -447,38 +436,6 @@ func (t *mountTrait) mountProjectedResources(
 	}
 
 	return nil
-}
-
-// projectedResourceKeys returns all keys exposed by an unfiltered ConfigMap or Secret.
-// Reading the keys lets us detect collisions before producing an ambiguous projection.
-func (t *mountTrait) projectedResourceKeys(e *Environment, conf *utilResource.Config) ([]string, error) {
-	keys := make([]string, 0)
-	switch conf.StorageType() {
-	case utilResource.StorageTypeConfigmap:
-		configMap := &corev1.ConfigMap{}
-		if err := e.Client.Get(e.Ctx, types.NamespacedName{Namespace: e.Integration.Namespace, Name: conf.Name()}, configMap); err != nil {
-			return nil, fmt.Errorf("could not read ConfigMap %s for projected mount: %w", conf.Name(), err)
-		}
-		for key := range configMap.Data {
-			keys = append(keys, key)
-		}
-		for key := range configMap.BinaryData {
-			keys = append(keys, key)
-		}
-	case utilResource.StorageTypeSecret:
-		secret := &corev1.Secret{}
-		if err := e.Client.Get(e.Ctx, types.NamespacedName{Namespace: e.Integration.Namespace, Name: conf.Name()}, secret); err != nil {
-			return nil, fmt.Errorf("could not read Secret %s for projected mount: %w", conf.Name(), err)
-		}
-		for key := range secret.Data {
-			keys = append(keys, key)
-		}
-	default:
-		return nil, fmt.Errorf("unsupported projected resource storage type %s", conf.StorageType())
-	}
-	sort.Strings(keys)
-
-	return keys, nil
 }
 
 // mountResource add the resource to volumes and mounts and return the final path where the resource is mounted.
