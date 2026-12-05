@@ -3,7 +3,7 @@ title: Version 3 redesign
 authors:
   - "@squakez"
 creation-date: 2026-10-22
-last-updated: 2026-11-28
+last-updated: 2026-01-05
 status: wip
 see-also: []
 replaces: []
@@ -73,6 +73,7 @@ The Camel K operator application will be also much simpler as it won't require i
 
 * Kit reusability
 * Managed custom pipeline (external CICD still available)
+* Scan from sources
 
 == Integration and IntegrationBuild relationship
 
@@ -115,11 +116,33 @@ spec:
 
 With this mechanism we ensure that the user can specify which version of the build to run, without worrying about the image details and allowing a rollback mechanism, ensuring that the builds are not deleted. We may introduce an option to specify how may IntegrationBuild maintains (retention policy) - and a procedure to do a cleaning before adding any new build. This is required to avoid accumulating too many builds and bloat the namespace.
 
+=== IntegrationBuild Job tasks
+
+With the new design we can leverage the Kubernetes Job to perform task based jobs accordingly. Some remark here is about the possibility to leverage Apache Camel JBang container and Apache Maven container to perform the export task (including the Jib profile) and the following build task (via `jib` plugin action).
+
+Something else we may want to analyze further is the possibility to use instead other alternative export and build approaches: for example, using camel launcher instead of jbang or develop any extension reusing the export API available.
+
+The Git action may pose some security challenge as it requires to inject a profile in order to be later containerized via jib in the same manner as the export from source. Some possible solution is to create an internal command to execute the "profiling" logic which, during PoCs was injected via scripts mounted from configmaps and executed at startup on the Git export task. In this case, if we imagine an internal controlled command on the same operator container, we can reuse that one calling the "profiler" in a secure way and with no risk of external code injections.
+
 === Registry cleaning
 
 With previous version designs we weren't able to provide a consistent cleaning of intermediate container builds, due to the possibility for an operator to reuse container images (via `IntegrationKit`). As we're removing this constraint we should now be able to delete container image consistently when performing an `IntegrationBuild` deletion. Given that each `IntegrationBuild` matches 1 to 1 with a container image, on deletion we can perform also the registry deletion. This would be a new feature that requires proper security measures to ensure that the operator has the rights to perform deletion on the registry (ie, via a mandatory secret configuration).
 
 We can also run a `Job` in order to separate the task responsibility and don't require reading a secret.
+
+This could be tackled as a follow up requirement though, above all if we cannot delivery the rest of features required for V3 in time.
+
+=== Missing source metadata
+
+This aspect requires certain attention. As we won't be scanning sources (this is delegated now to the export) we may lose certain features in some trait. We will need to analyze this aspect further in order to understand if the scanning can be entirely removed (ideal) or if some light version of it is still required to discover certain capabilities required by some trait.
+
+There is also a parallel analysis related to the discovery of connection beans that could be affected by any decision taken here.
+
+=== RBAC privilege review
+
+In later stages of lower level design and PoCs implementation we'll need to figure it out which high level RBAC actually required for the operator can be removed. Above all we should remove the need to get `Secret` and the various `Role` and `ClusterRole`. The roles were required by v2 building mechanism. As we move into a `Job` based approach we will be able to remove them without affecting the rest of the functionality.
+
+As for `Secret` reading, this is limited in v2, but still existing in certain situations (maybe when "hot-reloading" and a handful of other cases).
 
 == CLI
 
