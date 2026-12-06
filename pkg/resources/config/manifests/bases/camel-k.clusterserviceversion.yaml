@@ -22,8 +22,8 @@ metadata:
     capabilities: Full Lifecycle
     categories: Integration & Delivery
     certified: "false"
-    containerImage: docker.io/apache/camel-k:2.11.1-SNAPSHOT
-    createdAt: 2026-09-07T13:29:58Z
+    containerImage: docker.io/apache/camel-k:2.11.1
+    createdAt: 2026-12-06T16:07:19Z
     description: Apache Camel K is a lightweight integration platform, born on Kubernetes,
       with serverless superpowers.
     operators.operatorframework.io/builder: operator-sdk-v1.16.0
