@@ -1,4 +1,5 @@
 = Configuring a local registry on Kind
+:description: Install Camel K on a local Kind cluster with a local insecure container registry, and push a snapshot image of the operator to it.
 
 Installing Camel K on Kind, with a local insecure registry doesn't require any special configuration. Assuming you have Kind installed, then start by creating a cluster with a pre-configured local registry by executing the following script:
 
