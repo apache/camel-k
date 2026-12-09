@@ -1,4 +1,5 @@
 = Writing Integrations in XML
+:description: Write Camel K integrations in the classic Camel XML DSL, and run them with kamel run.
 
 Camel K support the classic XML DSL available in Camel:
 
