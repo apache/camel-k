@@ -1,5 +1,6 @@
 [[architecture]]
 = Architecture
+:description: The Camel K architecture: the operator that coordinates the moving parts, the runtime that runs the integration, and the traits that configure them.
 
 [[high-level-architecture]]
 == High Level Architecture
