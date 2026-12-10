@@ -9108,6 +9108,10 @@ spec:
                               marked with `camel.apache.org/integration` label to be taken in account. The resource will be watched for any kind change, also for
                               changes in metadata.
                             type: boolean
+                          projectedVolumes:
+                            description: Enable projected volumes for resources targeting
+                              the same directory. Defaults to false.
+                            type: boolean
                           resources:
                             description: |-
                               A list of resources (text or binary content) pointing to configmap/secret.
@@ -11459,6 +11463,10 @@ spec:
                           Enable "hot reload" when a secret/configmap mounted is edited (default `false`). The configmap/secret must be
                           marked with `camel.apache.org/integration` label to be taken in account. The resource will be watched for any kind change, also for
                           changes in metadata.
+                        type: boolean
+                      projectedVolumes:
+                        description: Enable projected volumes for resources targeting
+                          the same directory. Defaults to false.
                         type: boolean
                       resources:
                         description: |-
