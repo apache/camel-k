@@ -81,6 +81,22 @@ func TestMountTrait(t *testing.T) {
 			expectLog(name, "resource content is: configmap-resource-value")
 		})
 
+		t.Run("Mount projected ConfigMap and Secret resources", func(t *testing.T) {
+			require.NoError(t, CreatePlainTextConfigmap(t, ctx, ns, "mount-projected-cm",
+				map[string]string{"config": "projected-configmap-value"}))
+			require.NoError(t, CreatePlainTextSecret(t, ctx, ns, "mount-projected-secret",
+				map[string]string{"secret": "projected-secret-value"}))
+			name := RandomizedSuffixName("mount-projected")
+			g.Expect(KamelRun(t, ctx, ns, "./files/mount/projected-resource-route.yaml",
+				"--name", name,
+				"--resource", "configmap:mount-projected-cm/config@/tmp/mount/configmap.txt",
+				"--resource", "secret:mount-projected-secret/secret@/tmp/mount/secret.txt",
+				"-t", "mount.projected-volumes=true",
+			).Execute()).To(Succeed())
+			expectLog(name, "projected configmap content is: projected-configmap-value")
+			expectLog(name, "projected secret content is: projected-secret-value")
+		})
+
 		t.Run("Mount empty-dirs", func(t *testing.T) {
 			name := RandomizedSuffixName("mount-emptydir")
 			g.Expect(KamelRun(t, ctx, ns, "./files/mount/volume-route.yaml",
