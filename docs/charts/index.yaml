@@ -31,6 +31,35 @@ entries:
     - https://apache.github.io/camel-k/charts/camel-k-2.12.0.tgz
     version: 2.12.0
   - apiVersion: v2
+    appVersion: 2.12.0-nightly
+    created: "2026-12-10T00:46:59.127316319Z"
+    description: A lightweight integration platform, born on Kubernetes, with serverless
+      superpowers
+    digest: 3a9a8eb31d53e93c50debca8352f6aa2bc89d7c1eb70c57d77a66996274a5339
+    home: https://camel.apache.org/camel-k/latest/
+    icon: https://github.com/apache/camel/raw/main/docs/img/logo64-d.png
+    keywords:
+    - serverless
+    - integration
+    - patterns
+    maintainers:
+    - email: pcongiusti@apache.org
+      name: pcongiusti
+    - email: acosentino@apache.org
+      name: acosentino
+    - email: gaelle.fournier.work@gmail.com
+      name: gansheer
+    name: camel-k
+    sources:
+    - https://github.com/apache/camel-k
+    - https://github.com/apache/camel-k-runtime
+    - https://github.com/apache/camel-quarkus
+    - https://github.com/apache/camel
+    type: application
+    urls:
+    - https://apache.github.io/camel-k/charts/camel-k-2.12.0-nightly.tgz
+    version: 2.12.0-nightly
+  - apiVersion: v2
     appVersion: 2.11.0
     created: "2026-08-31T13:02:18.371401078+02:00"
     description: A lightweight integration platform, born on Kubernetes, with serverless
@@ -1458,4 +1487,4 @@ entries:
     urls:
     - https://apache.github.io/camel-k/charts/camel-k-0.1.0.tgz
     version: 0.1.0
-generated: "2026-12-06T16:44:16.215650862+01:00"
+generated: "2026-12-10T00:46:59.107033371Z"
