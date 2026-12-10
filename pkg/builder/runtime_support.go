@@ -39,7 +39,7 @@ type NativeSourcesAdapter struct {
 
 // BuildCommands -- .
 func (n *NativeSourcesAdapter) BuildCommands() string {
-	return "cd " + n.Directory() + " && echo NativeImage version is $(native-image --version) && echo GraalVM expected version is $(cat graalvm.version) && echo WARN: Make sure they are compatible, otherwise the native compilation may results in error && native-image $(cat native-image.args)"
+	return "cd " + n.Directory() + " && echo NativeImage version is $(native-image --version) && echo GraalVM expected version is $(cat graalvm.version) && echo WARN: Make sure they are compatible, otherwise the native compilation may results in error && native-image @native-image.args"
 }
 
 // Directory -- .

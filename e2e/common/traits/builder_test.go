@@ -73,20 +73,21 @@ func TestBuilderTrait(t *testing.T) {
 		})
 
 		t.Run("Run distroless container image", func(t *testing.T) {
-			name := RandomizedSuffixName("java")
-			g.Expect(KamelRun(t, ctx, ns, "files/Java.java",
+			name := RandomizedSuffixName("yaml")
+			g.Expect(KamelRun(t, ctx, ns, "files/yaml.yaml",
 				"--name", name,
-				"-t", "builder.base-image=gcr.io/distroless/java17-debian12",
+				"-t", "builder.base-image=gcr.io/distroless/java21-debian12",
 			).Execute()).To(Succeed())
 
-			g.Eventually(IntegrationPodPhase(t, ctx, ns, name), TestTimeoutLong).Should(Equal(corev1.PodRunning))
-			g.Eventually(IntegrationConditionStatus(t, ctx, ns, name, v1.IntegrationConditionReady), TestTimeoutShort).
+			g.Eventually(IntegrationConditionStatus(t, ctx, ns, name, v1.IntegrationConditionReady), TestTimeoutMedium).
 				Should(Equal(corev1.ConditionTrue))
-			g.Eventually(IntegrationLogs(t, ctx, ns, name), TestTimeoutShort).Should(ContainSubstring("Magicstring!"))
+			g.Eventually(IntegrationPodPhase(t, ctx, ns, name)).Should(Equal(corev1.PodRunning))
+
+			g.Eventually(IntegrationLogs(t, ctx, ns, name)).Should(ContainSubstring("Magicstring!"))
 			integrationKitName := IntegrationKitName(t, ctx, ns, name)()
 			integrationKitNamespace := IntegrationKitNamespace(t, ctx, ns, name)()
-			g.Eventually(KitRootImage(t, ctx, integrationKitNamespace, integrationKitName), TestTimeoutShort).
-				Should(Equal("gcr.io/distroless/java17-debian12"))
+			g.Eventually(KitRootImage(t, ctx, integrationKitNamespace, integrationKitName)).
+				Should(Equal("gcr.io/distroless/java21-debian12"))
 		})
 	})
 }

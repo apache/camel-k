@@ -46,6 +46,8 @@ func TestTelemetryTrait(t *testing.T) {
 			// as required by camel-observability-services quarkus extension
 			"-p", "quarkus.otel.exporter.otlp.traces.endpoint=http://opentelemetrycollector.otlp:4317",
 			"-p", "quarkus.otel.sdk.disabled=false",
+			// Default protocol in Quarkus 4 is protobuf instead
+			"-p", "quarkus.otel.exporter.otlp.traces.protocol=grpc",
 		).Execute()).To(Succeed())
 		g.Eventually(IntegrationPodPhase(t, ctx, ns, "rest-consumer"), TestTimeoutLong).Should(Equal(corev1.PodRunning))
 
@@ -65,7 +67,9 @@ func TestTelemetryTrait(t *testing.T) {
 		g.Expect(pod).NotTo(BeNil())
 
 		// Ensured logs in opentelemetry collector pod are present
-		g.Eventually(TailedLogs(t, ctx, pod.Namespace, pod.Name, 100), TestTimeoutLong).Should(ContainSubstring(fmt.Sprintf("url.path: Str(/customers/%s)", name)))
-		g.Eventually(TailedLogs(t, ctx, pod.Namespace, pod.Name, 100), TestTimeoutLong).Should(ContainSubstring("http.route: Str(/customers/:name)"))
+		g.Eventually(TailedLogs(t, ctx, pod.Namespace, pod.Name, 100), TestTimeoutLong).Should(
+			ContainSubstring(fmt.Sprintf("url.path: Str(/customers/%s)", name)))
+		g.Eventually(TailedLogs(t, ctx, pod.Namespace, pod.Name, 100), TestTimeoutLong).Should(
+			ContainSubstring("http.route: Str(/customers/:name)"))
 	})
 }
