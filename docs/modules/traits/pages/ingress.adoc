@@ -99,7 +99,7 @@ NOTE: the variable names are "snake case" if you're using in `kamel` CLI, for ex
 == Cert-manager example
 
 The Ingress trait can ask https://cert-manager.io[cert-manager] to issue the TLS certificate for the exposed host.
-This requires cert-manager to be installed in the cluster, as described in xref:ROOT:installation/cert-manager.adoc[Configure Cert-Manager].
+This requires cert-manager to be installed in the cluster, as described in the documentation.
 
 The following example enables the automatic discovery of a cert-manager Issuer or ClusterIssuer for the host `cert-manager-it.example.com`:
 
