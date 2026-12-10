@@ -24,9 +24,9 @@ PROJECT_PATH := $(patsubst %/,%,$(dir $(MKFILE_PATH)))
 LOCALBIN := $(PROJECT_PATH)/bin
 
 VERSIONFILE := pkg/util/defaults/defaults.go
-VERSION ?= 2.12.0-SNAPSHOT
+VERSION ?= 2.12.1-SNAPSHOT
 LAST_RELEASED_IMAGE_NAME := camel-k-operator
-LAST_RELEASED_VERSION ?= 2.11.0
+LAST_RELEASED_VERSION ?= 2.12.0
 DEFAULT_RUNTIME_PROVIDER := plain-quarkus
 DEFAULT_RUNTIME_VERSION := 3.40.2
 # The last camel-k-runtime catalog
