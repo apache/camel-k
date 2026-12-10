@@ -36,6 +36,7 @@ import (
 	"github.com/apache/camel-k/v2/pkg/util/camel"
 	"github.com/apache/camel-k/v2/pkg/util/gzip"
 	"github.com/apache/camel-k/v2/pkg/util/kubernetes"
+	utilResource "github.com/apache/camel-k/v2/pkg/util/resource"
 )
 
 func TestMountVolumesEmpty(t *testing.T) {
@@ -752,4 +753,138 @@ func TestCACertVolume(t *testing.T) {
 		}
 		return false
 	})
+}
+
+func TestMountProjectedVolumesSanitizesPath(t *testing.T) {
+	mount := &mountTrait{MountTrait: traitv1.MountTrait{ProjectedVolumes: true}}
+
+	resources := make([]*utilResource.Config, 0, 2)
+	for _, item := range []string{
+		"configmap:projected-cm@/etc/camel/../outside",
+		"secret:projected-secret@/etc/outside",
+	} {
+		conf, err := utilResource.ParseResource(item)
+		require.NoError(t, err)
+		resources = append(resources, conf)
+	}
+
+	volumes := make([]corev1.Volume, 0)
+	mounts := make([]corev1.VolumeMount, 0)
+	err := mount.mountResources(&volumes, &mounts, &[]corev1.Container{}, resources)
+	require.NoError(t, err)
+	require.Len(t, volumes, 1)
+	require.Len(t, mounts, 1)
+	assert.Equal(t, "/etc/outside", mounts[0].MountPath)
+	require.NotNil(t, volumes[0].Projected)
+	assert.Len(t, volumes[0].Projected.Sources, 2)
+}
+
+func TestMountProjectedVolumes(t *testing.T) {
+
+	mount := &mountTrait{MountTrait: traitv1.MountTrait{ProjectedVolumes: true}}
+	resources := make([]*utilResource.Config, 0, 2)
+	for _, item := range []string{
+		"configmap:projected-cm@/etc/camel/resources",
+		"secret:projected-secret@/etc/camel/resources",
+	} {
+		conf, parseErr := utilResource.ParseResource(item)
+		require.NoError(t, parseErr)
+		resources = append(resources, conf)
+	}
+
+	volumes := make([]corev1.Volume, 0)
+	mounts := make([]corev1.VolumeMount, 0)
+	initContainers := []corev1.Container{{Name: "init"}}
+	require.NoError(t, mount.mountResources(&volumes, &mounts, &initContainers, resources))
+
+	require.Len(t, volumes, 1)
+	require.NotNil(t, volumes[0].Projected)
+	require.Len(t, volumes[0].Projected.Sources, 2)
+	assert.Equal(t, "projected-cm", volumes[0].Projected.Sources[0].ConfigMap.Name)
+	assert.Empty(t, volumes[0].Projected.Sources[0].ConfigMap.Items)
+	assert.Equal(t, "projected-secret", volumes[0].Projected.Sources[1].Secret.Name)
+	assert.Empty(t, volumes[0].Projected.Sources[1].Secret.Items)
+	require.Len(t, mounts, 1)
+	assert.Equal(t, "/etc/camel/resources", mounts[0].MountPath)
+	assert.Equal(t, volumes[0].Name, initContainers[0].VolumeMounts[0].Name)
+}
+
+func TestMountProjectedVolumesWithSelectedKeys(t *testing.T) {
+	mount := &mountTrait{MountTrait: traitv1.MountTrait{ProjectedVolumes: true}}
+	resources := make([]*utilResource.Config, 0, 2)
+	for _, item := range []string{
+		"configmap:projected-cm/file1@/etc/camel/resources/file1.txt",
+		"secret:projected-secret/file2@/etc/camel/resources/file2.txt",
+	} {
+		conf, err := utilResource.ParseResource(item)
+		require.NoError(t, err)
+		resources = append(resources, conf)
+	}
+
+	volumes := make([]corev1.Volume, 0)
+	mounts := make([]corev1.VolumeMount, 0)
+	require.NoError(t, mount.mountResources(&volumes, &mounts, &[]corev1.Container{}, resources))
+
+	require.Len(t, volumes, 1)
+	require.NotNil(t, volumes[0].Projected)
+	assert.Equal(t, []corev1.KeyToPath{{Key: "file1", Path: "file1.txt"}}, volumes[0].Projected.Sources[0].ConfigMap.Items)
+	assert.Equal(t, []corev1.KeyToPath{{Key: "file2", Path: "file2.txt"}}, volumes[0].Projected.Sources[1].Secret.Items)
+	require.Len(t, mounts, 1)
+	assert.Equal(t, "/etc/camel/resources", mounts[0].MountPath)
+}
+
+func TestMountProjectedVolumesRejectDuplicatePaths(t *testing.T) {
+	mount := &mountTrait{MountTrait: traitv1.MountTrait{ProjectedVolumes: true}}
+	resources := make([]*utilResource.Config, 0, 2)
+	for _, item := range []string{
+		"configmap:projected-cm-1/duplicate@/etc/camel/resources/duplicate.txt",
+		"configmap:projected-cm-2/duplicate@/etc/camel/resources/duplicate.txt",
+	} {
+		conf, parseErr := utilResource.ParseResource(item)
+		require.NoError(t, parseErr)
+		resources = append(resources, conf)
+	}
+
+	volumes := make([]corev1.Volume, 0)
+	mounts := make([]corev1.VolumeMount, 0)
+	err := mount.mountResources(&volumes, &mounts, &[]corev1.Container{}, resources)
+	require.Error(t, err)
+	assert.Contains(t, err.Error(), `projected volume mount path "duplicate.txt"`)
+	assert.Empty(t, volumes)
+	assert.Empty(t, mounts)
+}
+
+func TestMountTraitAppliesProjectedVolumes(t *testing.T) {
+	traitCatalog := NewCatalog(nil)
+	environment := getNominalEnv(t, traitCatalog)
+	environment.Integration.Spec.Traits.Mount = &traitv1.MountTrait{
+		ProjectedVolumes: true,
+		Resources: []string{
+			"configmap:projected-cm@/etc/camel/resources",
+			"secret:projected-secret@/etc/camel/resources",
+		},
+	}
+
+	conditions, traits, err := traitCatalog.apply(environment)
+	require.NoError(t, err)
+	assert.NotEmpty(t, traits)
+	assert.NotEmpty(t, conditions)
+
+	deployment := environment.Resources.GetDeployment(func(deployment *appsv1.Deployment) bool {
+		return deployment.Name == environment.Integration.Name
+	})
+	require.NotNil(t, deployment)
+	podSpec := deployment.Spec.Template.Spec
+	projectedVolume := findVolume(podSpec.Volumes, func(volume corev1.Volume) bool {
+		return volume.Projected != nil
+	})
+	require.NotNil(t, projectedVolume)
+	require.Len(t, projectedVolume.Projected.Sources, 2)
+	assert.Equal(t, "projected-cm", projectedVolume.Projected.Sources[0].ConfigMap.Name)
+	assert.Equal(t, "projected-secret", projectedVolume.Projected.Sources[1].Secret.Name)
+	projectedMount := findVVolumeMount(podSpec.Containers[0].VolumeMounts, func(mount corev1.VolumeMount) bool {
+		return mount.Name == projectedVolume.Name
+	})
+	require.NotNil(t, projectedMount)
+	assert.Equal(t, "/etc/camel/resources", projectedMount.MountPath)
 }
