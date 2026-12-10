@@ -35,7 +35,7 @@ const (
 	CamelKRuntimeCatalogVersion = "3.15.3"
 
 	// baseImage --
-	baseImage = "eclipse-temurin:17-jdk@sha256:963b4ab583002a9698a4fd7df7cb6a2f99fb45514602d17352f9e70726446bcf"
+	baseImage = "eclipse-temurin:17-jdk@sha256:856cb055a80d60ce4277600291550129b1d000c7c86a2dcbea28d1e89a36a105"
 
 	// LocalRepository --
 	LocalRepository = "/etc/maven/m2"
