@@ -56,7 +56,7 @@ jobs:
       uses: ./.github/actions/release-nightly
       with:
         goVersionFile: "go.mod"
-        javaVersion: "17"
+        javaVersion: "21"
         secretE2ECluster: ${{ secrets.E2E_CLUSTER_CONFIG }}
         secretE2EKube: ${{ secrets.E2E_KUBE_CONFIG }}
         secretDockerHubUser: ${{ secrets.TEST_DOCKER_HUB_USERNAME }}

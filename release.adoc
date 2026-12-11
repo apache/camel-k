@@ -147,15 +147,6 @@ docker push apache/camel-k:$CK_VERSION-arm64
 docker manifest create apache/camel-k:$CK_VERSION --amend apache/camel-k:$CK_VERSION-amd64 --amend apache/camel-k:$CK_VERSION-arm64
 docker manifest push --purge apache/camel-k:$CK_VERSION
 
-docker pull camelk/camel-k:$CK_VERSION-17-jdk-amd64
-docker tag camelk/camel-k:$CK_VERSION-17-jdk-amd64 apache/camel-k:$CK_VERSION-17-jdk-amd64
-docker push apache/camel-k:$CK_VERSION-17-jdk-amd64
-docker pull camelk/camel-k:$CK_VERSION-17-jdk-arm64
-docker tag camelk/camel-k:$CK_VERSION-17-jdk-arm64 apache/camel-k:$CK_VERSION-17-jdk-arm64
-docker push apache/camel-k:$CK_VERSION-17-jdk-arm64
-docker manifest create apache/camel-k:$CK_VERSION-17-jdk --amend apache/camel-k:$CK_VERSION-17-jdk-amd64 --amend apache/camel-k:$CK_VERSION-17-jdk-arm64
-docker manifest push --purge apache/camel-k:$CK_VERSION-17-jdk
-
 docker pull camelk/camel-k:$CK_VERSION-21-jdk-amd64
 docker tag camelk/camel-k:$CK_VERSION-21-jdk-amd64 apache/camel-k:$CK_VERSION-21-jdk-amd64
 docker push apache/camel-k:$CK_VERSION-21-jdk-amd64
@@ -164,6 +155,15 @@ docker tag camelk/camel-k:$CK_VERSION-21-jdk-arm64 apache/camel-k:$CK_VERSION-21
 docker push apache/camel-k:$CK_VERSION-21-jdk-arm64
 docker manifest create apache/camel-k:$CK_VERSION-21-jdk --amend apache/camel-k:$CK_VERSION-21-jdk-amd64 --amend apache/camel-k:$CK_VERSION-21-jdk-arm64
 docker manifest push --purge apache/camel-k:$CK_VERSION-21-jdk
+
+docker pull camelk/camel-k:$CK_VERSION-25-jdk-amd64
+docker tag camelk/camel-k:$CK_VERSION-25-jdk-amd64 apache/camel-k:$CK_VERSION-25-jdk-amd64
+docker push apache/camel-k:$CK_VERSION-25-jdk-amd64
+docker pull camelk/camel-k:$CK_VERSION-25-jdk-arm64
+docker tag camelk/camel-k:$CK_VERSION-25-jdk-arm64 apache/camel-k:$CK_VERSION-25-jdk-arm64
+docker push apache/camel-k:$CK_VERSION-25-jdk-arm64
+docker manifest create apache/camel-k:$CK_VERSION-25-jdk --amend apache/camel-k:$CK_VERSION-25-jdk-amd64 --amend apache/camel-k:$CK_VERSION-25-jdk-arm64
+docker manifest push --purge apache/camel-k:$CK_VERSION-25-jdk
 ```
 
 Once done, verigy the images are available to the https://hub.docker.com/r/apache/camel-k/tags[Apache organization]. Artifacts committed on https://dist.apache.org/repos/dist/dev/ before the voting process need to be copied to the Apache dist repository on: https://dist.apache.org/repos/dist/release/camel.

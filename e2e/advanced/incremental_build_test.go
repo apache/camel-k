@@ -208,7 +208,7 @@ func TestRunIncrementalBuildWithDifferentBaseImages(t *testing.T) {
 
 		t.Run("Create new hierarchy kit", func(t *testing.T) {
 			// We should spin off a new hierarchy of builds
-			newBaseImage := "eclipse-temurin:17.0.8.1_1-jdk-ubi9-minimal"
+			newBaseImage := "eclipse-temurin:21-jdk-ubi9-minimal"
 			name = RandomizedSuffixName("java-new")
 			g.Expect(KamelRun(t, ctx, ns, "files/Java.java",
 				"--name", name, "-d", "camel:zipfile",

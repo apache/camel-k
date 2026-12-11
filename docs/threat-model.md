@@ -342,7 +342,7 @@ provenance. All properties below are **ratified** (maintainer, 2026-05-18).
    (undefined behavior). *Severity:* correctness-only. *(documented —
    multi.adoc; feature deprecated)*
 4. **Base image integrity by pinning.** The default builder/base image is
-   pinned by digest (`eclipse-temurin:17-jdk@sha256:…`). *Violation
+   pinned by digest (`eclipse-temurin:21-jdk@sha256:…`). *Violation
    symptom:* a different image is silently used at the pinned reference.
    *Severity:* security-critical (supply chain). *(documented —
    `defaults.go`)*

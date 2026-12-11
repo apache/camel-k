@@ -28,11 +28,11 @@ runs:
 
   steps:
 
-  - name: Set up JDK 17
+  - name: Set up JDK 21
     uses: actions/setup-java@v5
     if: ${{ env.ENV_PREPARED != 'true' }}
     with:
-      java-version: '17'
+      java-version: '21'
       distribution: 'temurin'
 
   - name: Set up Go
