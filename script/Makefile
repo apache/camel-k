@@ -39,7 +39,6 @@ CONTROLLER_GEN=$(GOBIN)/controller-gen
 CODEGEN_VERSION := v0.37.0
 OPERATOR_SDK_VERSION := v1.30.0
 KUSTOMIZE_VERSION := v5.7.1
-OPM_VERSION := v1.61.0
 
 # Golang tooling
 LINTER ?= $(LOCALBIN)/golangci-lint
@@ -102,11 +101,6 @@ CSV_REPLACES := $(LAST_RELEASED_IMAGE_NAME).v$(LAST_RELEASED_VERSION)
 CSV_FILENAME := $(PACKAGE).clusterserviceversion.yaml
 CSV_PATH := $(MANIFESTS)/bases/$(CSV_FILENAME)
 CSV_PRODUCTION_PATH := bundle/manifests/$(CSV_FILENAME)
-
-# Test Bundle Index
-BUNDLE_INDEX := quay.io/operatorhubio/catalog:latest
-INDEX_DIR := index
-OPM := opm
 
 # Used to push pre-release artifacts
 STAGING_IMAGE := docker.io/camelk/camel-k
@@ -243,10 +237,6 @@ codegen-tools-install:
 	go install sigs.k8s.io/controller-tools/cmd/controller-gen@$(CONTROLLER_GEN_VERSION)
 
 build: codegen test build-kamel build-compile-integration-tests
-
-build-platform: build build-kamel-platform
-
-ci-build: clean codegen set-version check-licenses dir-licenses build-kamel cross-compile
 
 do-build:
 ifeq ($(DO_TEST_PREBUILD),true)
@@ -434,7 +424,6 @@ clean:
 	rm -rf camel-k-client-*.tar.gz
 	rm -rf camel-k-examples-*.tar.gz
 	rm -rf bundle
-	rm -rf $(INDEX_DIR) $(INDEX_DIR).Dockerfile
 
 dep:
 	@echo "Cleaning dependencies..."
@@ -476,9 +465,6 @@ dead-code:
 	GOGC=$(LINT_GOGC) $(DEADCODE) ./...
 
 
-dir-licenses:
-	./script/vendor-license-directory.sh
-
 check-licenses:
 	./script/check_licenses.sh
 
@@ -516,10 +502,6 @@ ifeq ($(IMAGE_ARCH),$(OFFICIAL_IMAGE_ARCH))
 	docker tag $(DOCKER_TAG) $(CUSTOM_IMAGE):$(CUSTOM_VERSION)-$(BASE_IMAGE_VERSION)
 endif
 endif
-
-# Mainly used for internal CI purposes
-image-push:
-	docker push $(CUSTOM_IMAGE):$(CUSTOM_VERSION)
 
 # Make sure the current docker builder must supports the wanted platform list, which may not be the case for the default builder
 #
@@ -588,23 +570,11 @@ images-push-staging:
 		docker push $(STAGING_IMAGE):$(CUSTOM_VERSION); \
 	fi
 
-get-image:
-	@echo $(CUSTOM_IMAGE)
-
 get-version:
 	@echo $(CUSTOM_VERSION)
 
-get-last-released-img-name:
-	@echo $(LAST_RELEASED_IMAGE_NAME)
-
 get-last-released-version:
 	@echo $(LAST_RELEASED_VERSION)
-
-get-csv-name:
-	@echo $(CSV_PRODUCTION_NAME)
-
-get-bundle-image:
-	@echo $(BUNDLE_IMAGE_NAME)
 
 set-version:
 	./script/set_version.sh $(CUSTOM_VERSION) $(CUSTOM_IMAGE)
@@ -625,20 +595,12 @@ sbomgen:
 # Build images
 images-nightly: clean codegen set-version images-all
 
-# Release artifacts
-release-nightly: cross-compile images-push-all
-
 release-helm:
 	./script/set_version.sh ${VERSION}
 	./script/release_helm.sh ${VERSION}
 
-.PHONY: do-build build build-kamel build-kamel-platform dep codegen images images-push image-build test check clean release cross-compile package-examples set-version git-tag check-licenses release-helm release-staging release-nightly get-staging-repo get-version
-.PHONY: kubectl kustomize operator-sdk opm
-
-kubectl:
-ifeq (, $(shell command -v kubectl 2> /dev/null))
-	$(error "No kubectl found in PATH. Please install and re-run")
-endif
+.PHONY: do-build build build-kamel build-kamel-platform dep codegen images images-push image-build test check clean release cross-compile package-examples set-version git-tag check-licenses release-helm release-staging get-staging-repo get-version
+.PHONY: kustomize operator-sdk
 
 kustomize:
 	go install sigs.k8s.io/kustomize/kustomize/v5@$(KUSTOMIZE_VERSION)
@@ -653,35 +615,6 @@ operator-sdk: detect-os
 	mkdir -p $(GOBIN) ;\
 	mv operator-sdk $(GOBIN)/ ;
 OPERATOR_SDK=$(GOBIN)/operator-sdk
-
-opm: detect-os
-ifeq (, $(shell command -v opm 2> /dev/null))
-	@{ \
-	set -e ;\
-	curl \
-		-L https://github.com/operator-framework/operator-registry/releases/download/$(OPM_VERSION)/$(OS_LOWER)-amd64-opm \
-		-o opm; \
-	chmod +x opm;\
-	mkdir -p $(GOBIN) ;\
-	mv opm $(GOBIN)/ ;\
-	}
-OPM=$(GOBIN)/opm
-else
-	@{ \
-	echo -n "opm already installed: "; \
-  opm version | sed -n 's/.*"v\([^"]*\)".*/\1/p'; \
-	echo " If this is less than $(OPM_VERSION) then please consider moving it aside and allowing the approved version to be downloaded."; \
-	}
-OPM=$(shell command -v opm 2> /dev/null)
-endif
-
-yq:
-ifeq (, $(shell command -v yq 2> /dev/null))
-	@GO111MODULE=on go install github.com/mikefarah/yq/v3
-YQ=$(GOBIN)/yq
-else
-YQ=$(shell command -v yq 2> /dev/null)
-endif
 
 .PHONY: $(BUNDLE_CAMEL_APIS) pre-bundle bundle bundle-build
 
@@ -759,7 +692,7 @@ bundle: set-version kustomize operator-sdk pre-bundle $(BUNDLE_CAMEL_APIS)
 bundle-build: bundle
 	cd bundle && docker build -f Dockerfile -t $(BUNDLE_IMAGE_NAME):$(CUSTOM_VERSION) .
 
-.PHONY: bundle-push bundle-index
+.PHONY: bundle-push
 
 bundle-push: bundle-build
 	docker push $(BUNDLE_IMAGE_NAME):$(CUSTOM_VERSION)
@@ -774,16 +707,6 @@ ifndef NAMESPACE
 	$(eval NAMESPACE=$(DEFAULT_NS))
 endif
 	$(OPERATOR_SDK) run bundle $(BUNDLE_IMAGE_NAME):$(CUSTOM_VERSION) --install-mode $(OLM_INSTALL_MODE) -n $(NAMESPACE)
-
-#
-# Builds a test catalog index for installing the operator via an OLM
-#
-bundle-index: opm yq
-	BUNDLE_INDEX=$(BUNDLE_INDEX) INDEX_DIR=$(INDEX_DIR) PACKAGE=$(PACKAGE) YQ=$(YQ) \
-	OPM=$(OPM) BUNDLE_IMAGE=$(BUNDLE_IMAGE_NAME):$(CUSTOM_VERSION) CSV_NAME=$(CSV_PRODUCTION_NAME) \
-	CSV_SKIPS=$(CSV_SKIP_RANGE) CSV_REPLACES=$(CSV_REPLACES) CHANNELS="$(CHANNELS)" \
-	./script/build_bundle_index.sh
-
 
 ## Location to install dependencies to
 $(LOCALBIN):
