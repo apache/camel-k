@@ -34,7 +34,7 @@ NOTE: MacOS users will need to use *gnu-sed* to successfully run the Make build 
 
 The Camel K Java runtime (camel-k-runtime) requires:
 
-* **Java 17**: needed for compilation
+* **Java 21**: needed for compilation
 * **Maven**: needed for building
 
 [[checks]]
