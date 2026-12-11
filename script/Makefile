@@ -58,10 +58,10 @@ DEBUG_MODE ?= false
 
 # Operator building configuration
 BASE_IMAGE_NAME := eclipse-temurin
-BASE_IMAGE_VERSION := 17-jdk
-OFFICIAL_IMAGE_VERSION := 17-jdk
-BASE_IMAGE_SHA_VERSION := 17-jdk
-BASE_IMAGE_SHA := sha256:856cb055a80d60ce4277600291550129b1d000c7c86a2dcbea28d1e89a36a105
+BASE_IMAGE_VERSION := 21-jdk
+OFFICIAL_IMAGE_VERSION := 21-jdk
+BASE_IMAGE_SHA_VERSION := 21-jdk
+BASE_IMAGE_SHA := sha256:a23dfdaf46f0fed2a5332565fe504fc02cfe0149ca68f6a58722ab96020cf68d
 BASE_IMAGE := $(BASE_IMAGE_NAME):$(BASE_IMAGE_VERSION)$(if $(filter $(BASE_IMAGE_VERSION),$(BASE_IMAGE_SHA_VERSION)),@$(BASE_IMAGE_SHA),)
 LOCAL_REPOSITORY := /etc/maven/m2
 OPENSHIFT_REGISTRY := image-registry.openshift-image-registry.svc:5000
@@ -531,7 +531,7 @@ image-push:
 # docker buildx create --name mybuilder --platform linux/amd64,linux/arm64
 # docker buildx use mybuilder
 
-JDK_VERSIONS = 17-jdk 21-jdk
+JDK_VERSIONS = 21-jdk 25-jdk
 ARCH_VERSIONS = amd64 arm64
 images-all:
 	for i in $(JDK_VERSIONS); do \
