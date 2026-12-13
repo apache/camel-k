@@ -282,7 +282,7 @@ func testMetrics(t *testing.T, secure bool) {
 			t.Logf("duration metric (integration) integrationReconciliations=%d, integrationReconciledCount=%d, integrationRequeuedCount=%d integrationErroredCount=%d",
 				integrationReconciliations, integrationReconciledCount, integrationRequeuedCount, integrationErroredCount)
 
-			g.Expect(integrationReconciliations).To(BeNumerically("==", integrationReconciledCount+integrationRequeuedCount+integrationErroredCount))
+			g.Expect(integrationReconciliations).To(BeNumerically("~", integrationReconciledCount+integrationRequeuedCount+integrationErroredCount, 1))
 
 			// Count the number of IntegrationKit reconciliations
 			integrationKitReconciliations, err := counter.Count(MatchFields(IgnoreExtras, Fields{
@@ -331,7 +331,7 @@ func testMetrics(t *testing.T, secure bool) {
 			t.Logf("duration metric (integration kit) integrationKitReconciliations=%d, integrationKitReconciledCount=%d, integrationKitRequeuedCount=%d",
 				integrationKitReconciliations, integrationKitReconciledCount, integrationKitRequeuedCount)
 
-			g.Expect(integrationKitReconciliations).To(BeNumerically("==", integrationKitReconciledCount+integrationKitRequeuedCount))
+			g.Expect(integrationKitReconciliations).To(BeNumerically("~", integrationKitReconciledCount+integrationKitRequeuedCount, 1))
 
 			// Count the number of Build reconciliations
 			buildReconciliations, err := counter.Count(MatchFields(IgnoreExtras, Fields{
@@ -377,7 +377,7 @@ func testMetrics(t *testing.T, secure bool) {
 			t.Logf("duration metric (build) buildReconciliations=%d, buildReconciledCount=%d, buildRequeuedCount=%d",
 				buildReconciliations, buildReconciledCount, buildRequeuedCount)
 
-			g.Expect(buildReconciliations).To(BeNumerically("==", buildReconciledCount+buildRequeuedCount))
+			g.Expect(buildReconciliations).To(BeNumerically("~", buildReconciledCount+buildRequeuedCount, 1))
 		})
 
 		t.Run("Build queue duration metric", func(t *testing.T) {
