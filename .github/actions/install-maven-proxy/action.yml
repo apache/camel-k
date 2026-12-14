@@ -23,10 +23,6 @@ inputs:
     description: 'Namespace where the Maven proxy and operator are installed'
     required: false
     default: 'camel'
-  maven-proxy-image:
-    description: 'Container image for the Maven proxy'
-    required: false
-    default: 'sonatype/nexus3'
   configmap-name:
     description: 'Name of the ConfigMap containing Maven settings.xml'
     required: false
@@ -41,83 +37,12 @@ runs:
       run: |
         kubectl get ns "${{ inputs.namespace }}" >/dev/null 2>&1 || kubectl create ns "${{ inputs.namespace }}"
 
-        cat <<EOF | kubectl apply -n "${{ inputs.namespace }}" -f -
-        apiVersion: v1
-        kind: Service
-        metadata:
-          name: nexus
-        spec:
-          selector:
-            app: nexus
-          ports:
-            - protocol: TCP
-              port: 80
-              targetPort: 8081
-        ---
-        apiVersion: apps/v1
-        kind: Deployment
-        metadata:
-          name: nexus
-        spec:
-          selector:
-            matchLabels:
-              app: nexus
-          template:
-            metadata:
-              labels:
-                app: nexus
-            spec:
-              containers:
-                - name: nexus
-                  image: ${{ inputs.maven-proxy-image }}
-                  env:
-                    - name: INSTALL4J_ADD_VM_PARAMS
-                      value: "-Xms512m -Xmx512m -XX:MaxDirectMemorySize=512m -Djava.util.prefs.userRoot=/nexus-data/javaprefs"
-                  ports:
-                    - containerPort: 8081
-                      name: 8081-tcp
-                  livenessProbe:
-                    httpGet:
-                      path: /service/rest/v1/status
-                      port: 8081
-                    initialDelaySeconds: 30
-                    periodSeconds: 5
-                    failureThreshold: 30
-                  readinessProbe:
-                    httpGet:
-                      path: /service/rest/v1/status
-                      port: 8081
-                    initialDelaySeconds: 30
-                    periodSeconds: 5
-                    failureThreshold: 30
-                  volumeMounts:
-                    - name: nexus-data
-                      mountPath: /nexus-data
-              volumes:
-                - name: nexus-data
-                  emptyDir: {}
-        EOF
+        kubectl apply -n "${{ inputs.namespace }}" -f "${{ github.action_path }}/nexus.yaml"
 
-        cat <<EOF | kubectl apply -n "${{ inputs.namespace }}" -f -
-        apiVersion: v1
-        kind: ConfigMap
-        metadata:
-          name: ${{ inputs.configmap-name }}
-        data:
-          settings.xml: |
-            <settings xmlns="http://maven.apache.org/SETTINGS/1.0.0"
-                      xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
-                      xsi:schemaLocation="http://maven.apache.org/SETTINGS/1.0.0 https://maven.apache.org/xsd/settings-1.0.0.xsd">
-              <mirrors>
-                <mirror>
-                  <id>camel-k-maven-repository-manager</id>
-                  <name>Maven Repository Manager</name>
-                  <url>http://nexus.${{ inputs.namespace }}.svc/repository/maven-public/</url>
-                  <mirrorOf>central</mirrorOf>
-                </mirror>
-              </mirrors>
-            </settings>
-        EOF
+        kubectl create configmap "${{ inputs.configmap-name }}" \
+          --from-file=settings.xml="${{ github.action_path }}/settings.xml" \
+          -n "${{ inputs.namespace }}" \
+          --dry-run=client -o yaml | kubectl apply -n "${{ inputs.namespace }}" -f -
 
         kubectl wait --for=condition=available deployment/nexus -n "${{ inputs.namespace }}" --timeout=300s
 

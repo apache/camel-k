@@ -72,15 +72,10 @@ jobs:
       run: |
         ./e2e/arkmq/setup/setup.sh
 
-    - name: Install Maven Proxy
-      uses: ./.github/actions/install-maven-proxy
-
     - name: Install operator
       shell: bash
       run: |
-        kubectl create configmap camel-k-operator-configmap-configuration \
-          --from-literal=MAVEN_SETTINGS="configmap:camel-k-maven-proxy@settings.xml" \
-          -n camel
+        kubectl create ns camel
         kubectl apply -k install/overlays/all-namespaces/ --server-side --force-conflicts
         kubectl wait --for=condition=available deployment/camel-k-operator -n camel --timeout=60s
 
