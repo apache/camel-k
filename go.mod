@@ -16,7 +16,7 @@ require (
 	github.com/jpillora/backoff v1.1.0
 	github.com/magiconair/properties v1.19.0
 	github.com/mattn/go-shellwords v1.0.17
-	github.com/onsi/gomega v1.44.0
+	github.com/onsi/gomega v1.45.0
 	// go get github.com/openshift/api@release-4.21
 	github.com/openshift/api v0.0.0-20260708103422-b1cc68a860b3
 	github.com/operator-framework/api v0.47.1
@@ -115,7 +115,7 @@ require (
 	github.com/x448/float16 v0.8.4 // indirect
 	github.com/xanzy/ssh-agent v0.3.3 // indirect
 	go.yaml.in/yaml/v2 v2.4.5 // indirect
-	go.yaml.in/yaml/v3 v3.0.5 // indirect
+	go.yaml.in/yaml/v3 v3.0.6 // indirect
 	golang.org/x/crypto v0.60.0 // indirect
 	golang.org/x/mod v0.42.0 // indirect
 	golang.org/x/net v0.64.0 // indirect
