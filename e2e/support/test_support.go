@@ -1960,6 +1960,9 @@ func WithExistingNamedTestNamespace(t *testing.T, doRun func(context.Context, *g
 	if os.Getenv("E2E_TEST_REGISTRY_SECRET_COPY") == "true" {
 		copySecret(t, testContext, TestClient(t), registrySecret, "camel", namespace)
 	}
+	if os.Getenv("E2E_TEST_MAVEN_PROXY_COPY") == "true" {
+		copyConfigMap(t, testContext, TestClient(t), mavenProxyConfigMapName(), "camel", namespace)
+	}
 
 	invokeUserTestCode(t, testContext, namespace, doRun)
 }
@@ -2114,6 +2117,9 @@ func NewNamedTestNamespace(t *testing.T, ctx context.Context, name string) ctrl.
 	if os.Getenv("E2E_TEST_REGISTRY_SECRET_COPY") == "true" {
 		copySecret(t, ctx, c, registrySecret, "camel", name)
 	}
+	if os.Getenv("E2E_TEST_MAVEN_PROXY_COPY") == "true" {
+		copyConfigMap(t, ctx, c, mavenProxyConfigMapName(), "camel", name)
+	}
 
 	return namespaceOrProject
 }
@@ -2150,6 +2156,14 @@ func copySecret(
 	if err := c.Create(ctx, target); err != nil {
 		fmt.Println("Warning, the secret creation failed: ", err.Error())
 	}
+}
+
+func mavenProxyConfigMapName() string {
+	if name := os.Getenv("E2E_TEST_MAVEN_PROXY_CONFIGMAP"); name != "" {
+		return name
+	}
+
+	return "camel-k-maven-proxy"
 }
 
 func copyConfigMap(

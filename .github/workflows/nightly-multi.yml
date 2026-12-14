@@ -52,6 +52,9 @@ jobs:
     - name: Infra setting
       uses: ./.github/actions/infra-setting
 
+    - name: Install Maven Proxy
+      uses: ./.github/actions/install-maven-proxy
+
     - name: Install operator
       shell: bash
       run: |
@@ -65,9 +68,9 @@ jobs:
           exit 1
         fi
         sed -i "s#apache/camel-k:$THIS_VERSION#testcamelk/camel-k:$VERSION#g" install/base/config/manager/operator-deployment.yaml
-        kubectl create ns camel
         kubectl create configmap camel-k-operator-configmap-configuration \
           --from-literal=MAVEN_REPOSITORIES_ALLOWED="https://maven.repository.redhat.com/ga@id=redhat" \
+          --from-literal=MAVEN_SETTINGS="configmap:camel-k-maven-proxy@settings.xml" \
           -n camel
         kubectl apply -k install/overlays/all-namespaces/ --server-side --force-conflicts
         if ! kubectl wait --for=condition=available deployment/camel-k-operator -n camel --timeout=60s; then
@@ -107,14 +110,17 @@ jobs:
     - name: Infra setting
       uses: ./.github/actions/infra-setting
 
+    - name: Install Maven Proxy
+      uses: ./.github/actions/install-maven-proxy
+
     - name: Install operator
       shell: bash
       run: |
         VERSION="$(make get-version | sed s/-SNAPSHOT//)-nightly-25-jdk"
         CUSTOM_IMAGE=testcamelk/camel-k CUSTOM_VERSION=$VERSION make bundle
-        kubectl create ns camel
         kubectl create configmap camel-k-operator-configmap-configuration \
           --from-literal=MAVEN_REPOSITORIES_ALLOWED="https://maven.repository.redhat.com/ga@id=redhat" \
+          --from-literal=MAVEN_SETTINGS="configmap:camel-k-maven-proxy@settings.xml" \
           -n camel
         kubectl apply -k install/overlays/all-namespaces/ --server-side --force-conflicts
         kubectl wait --for=condition=available deployment/camel-k-operator -n camel --timeout=60s
