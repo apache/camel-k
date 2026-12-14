@@ -27,6 +27,10 @@ ARG MVN_REPO="/etc/maven/m2"
 
 USER 0
 
+RUN apt-get update \
+    && apt-get install --no-install-recommends -y curl \
+    && rm -rf /var/lib/apt/lists/*
+
 # Maven configuration
 RUN mkdir -p ${MAVEN_HOME}
 RUN mkdir -p ${MVN_REPO}
