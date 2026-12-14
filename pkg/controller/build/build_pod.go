@@ -161,7 +161,7 @@ func getBuilderPod(ctx context.Context, c ctrl.Reader, build *v1.Build) (*corev1
 	pod := corev1.Pod{}
 	err := c.Get(ctx, ctrl.ObjectKey{Namespace: build.Namespace, Name: buildPodName(build)}, &pod)
 	if err != nil && k8serrors.IsNotFound(err) {
-		return nil, nil
+		return nil, nil //nolint:nilnil
 	}
 	if err != nil {
 		return nil, err

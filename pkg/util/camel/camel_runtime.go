@@ -131,5 +131,5 @@ func LoadCatalogFixedRuntime(ctx context.Context, client client.Client, namespac
 		}
 	}
 
-	return nil, nil
+	return nil, nil //nolint:nilnil
 }

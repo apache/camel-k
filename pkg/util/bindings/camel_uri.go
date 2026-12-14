@@ -35,7 +35,7 @@ func (k CamelURIBindingProvider) ID() string {
 func (k CamelURIBindingProvider) Translate(ctx BindingContext, endpointCtx EndpointContext, e v1.Endpoint) (*Binding, error) {
 	if e.URI == nil {
 		// works only on uris
-		return nil, nil
+		return nil, nil //nolint:nilnil
 	}
 
 	endpointURI := *e.URI

@@ -155,10 +155,10 @@ func (in *PipeStatus) RemoveCondition(condType PipeConditionType) {
 // GetPropertyMap returns the EndpointProperties as map.
 func (p *EndpointProperties) GetPropertyMap() (map[string]string, error) {
 	if p == nil {
-		return nil, nil
+		return nil, nil //nolint:nilnil
 	}
 	if len(p.RawMessage) == 0 {
-		return nil, nil
+		return nil, nil //nolint:nilnil
 	}
 
 	// Convert json property values to objects before getting their string representation

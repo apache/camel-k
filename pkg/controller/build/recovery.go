@@ -89,7 +89,7 @@ func (action *errorRecoveryAction) Handle(ctx context.Context, build *v1.Build) 
 	elapsedMin := action.backOff.ForAttempt(float64(build.Status.Failure.Recovery.Attempt)).Seconds()
 
 	if elapsed < elapsedMin {
-		return nil, nil
+		return nil, nil //nolint:nilnil
 	}
 
 	build.Status.Phase = v1.BuildPhaseInitialization

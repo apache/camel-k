@@ -136,7 +136,7 @@ func (t *knativeServiceTrait) Apply(e *Environment) error {
 func (t *knativeServiceTrait) SelectControllerStrategy(e *Environment) (*ControllerStrategy, error) {
 	if !ptr.Deref(t.Enabled, true) {
 		// explicitly disabled by the user
-		return nil, nil
+		return nil, nil //nolint:nilnil
 	}
 	// Knative serving is required
 	if ok, _ := knative.IsServingInstalled(e.Client); !ok {
@@ -146,7 +146,7 @@ func (t *knativeServiceTrait) SelectControllerStrategy(e *Environment) (*Control
 			return nil, errors.New("missing Knative Service API, cannot enable Knative service trait")
 		}
 		// Fallback to other strategies otherwise
-		return nil, nil
+		return nil, nil //nolint:nilnil
 	}
 
 	controllerStrategy := ControllerStrategyKnativeService
@@ -166,7 +166,7 @@ func (t *knativeServiceTrait) SelectControllerStrategy(e *Environment) (*Control
 		return &controllerStrategy, nil
 	}
 
-	return nil, nil
+	return nil, nil //nolint:nilnil
 }
 
 func (t *knativeServiceTrait) ControllerStrategySelectorOrder() int {

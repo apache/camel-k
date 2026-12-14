@@ -304,7 +304,7 @@ func (t *cronTrait) getCronJobFor(e *Environment) *batchv1.CronJob {
 func (t *cronTrait) SelectControllerStrategy(e *Environment) (*ControllerStrategy, error) {
 	cronStrategy := ControllerStrategyCronJob
 	if ptr.Deref(t.Fallback, false) {
-		return nil, nil
+		return nil, nil //nolint:nilnil
 	}
 	if t.Schedule != "" {
 		return &cronStrategy, nil
@@ -316,7 +316,7 @@ func (t *cronTrait) SelectControllerStrategy(e *Environment) (*ControllerStrateg
 		}
 	}
 
-	return nil, nil
+	return nil, nil //nolint:nilnil
 }
 
 func (t *cronTrait) ControllerStrategySelectorOrder() int {
@@ -364,7 +364,7 @@ func (t *cronTrait) getGlobalCron(e *Environment) (*cronInfo, error) {
 		if supportedCamelComponents[comp] != nil {
 			cron = append(cron, from)
 		} else if !passiveComponents[comp] {
-			return nil, nil
+			return nil, nil //nolint:nilnil
 		}
 	}
 

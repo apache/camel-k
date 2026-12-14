@@ -51,7 +51,7 @@ func findBestMatch(catalogs []v1.CamelCatalog, runtime v1.RuntimeSpec) (*Runtime
 
 	rc := newSemVerConstraint(runtime.Version)
 	if rc == nil {
-		return nil, nil
+		return nil, nil //nolint:nilnil
 	}
 
 	cc := newCatalogVersionCollection(catalogs)
@@ -61,7 +61,7 @@ func findBestMatch(catalogs []v1.CamelCatalog, runtime v1.RuntimeSpec) (*Runtime
 		}
 	}
 
-	return nil, nil
+	return nil, nil //nolint:nilnil
 }
 
 func newSemVerConstraint(versionConstraint string) *semver.Constraints {

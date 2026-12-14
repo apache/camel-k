@@ -93,7 +93,7 @@ func (action *monitorAction) Handle(ctx context.Context, integration *v1.Integra
 		// If integration is in error and its kit is also in error then integration does not change
 		if isInIntegrationKitFailed(integration.Status) &&
 			kit.Status.Phase == v1.IntegrationKitPhaseError {
-			return nil, nil
+			return nil, nil //nolint:nilnil
 		}
 	}
 
@@ -294,7 +294,7 @@ func (action *monitorAction) checkDigestAndRebuild(ctx context.Context, integrat
 		return integration, nil
 	}
 
-	return nil, nil
+	return nil, nil //nolint:nilnil
 }
 
 func isIntegrationKitResetRequired(integration *v1.Integration, kit *v1.IntegrationKit) bool {
@@ -639,7 +639,7 @@ func (action *monitorAction) probeReadiness(ctx context.Context, environment *tr
 
 func findHighestPriorityReadyKit(kits []v1.IntegrationKit) (*v1.IntegrationKit, error) {
 	if len(kits) == 0 {
-		return nil, nil
+		return nil, nil //nolint:nilnil
 	}
 	var kit *v1.IntegrationKit
 	priority := 0

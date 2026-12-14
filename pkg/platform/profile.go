@@ -73,5 +73,5 @@ func findIntegrationProfile(ctx context.Context, c client.Client, o k8sclient.Ob
 	}
 
 	// 4. Default operator configuration (no profile found)
-	return nil, nil
+	return nil, nil //nolint:nilnil
 }

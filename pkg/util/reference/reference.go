@@ -118,7 +118,7 @@ func (c *Converter) PropertiesFromString(str string) (map[string]string, error) 
 		return res, nil
 	}
 
-	return nil, nil
+	return nil, nil //nolint:nilnil
 }
 
 func (c *Converter) expandReference(ref *corev1.ObjectReference) {

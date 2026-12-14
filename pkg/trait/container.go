@@ -373,7 +373,7 @@ func (t *containerTrait) getUser(e *Environment) (*int64, error) {
 		return nil, err
 	}
 	if !isOpenShift {
-		return nil, nil
+		return nil, nil //nolint:nilnil
 	}
 
 	runAsUser, err := openshift.GetOpenshiftUser(e.Ctx, e.Client, e.Integration.Namespace)

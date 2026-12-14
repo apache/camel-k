@@ -52,7 +52,7 @@ func (s StrimziBindingProvider) ID() string {
 func (s StrimziBindingProvider) Translate(ctx BindingContext, _ EndpointContext, endpoint camelv1.Endpoint) (*Binding, error) {
 	if endpoint.Ref == nil {
 		// IMPORTANT: just pass through if this provider cannot manage the binding. Another provider in the chain may take care or it.
-		return nil, nil
+		return nil, nil //nolint:nilnil
 	}
 	gv, err := schema.ParseGroupVersion(endpoint.Ref.APIVersion)
 	if err != nil {
@@ -60,7 +60,7 @@ func (s StrimziBindingProvider) Translate(ctx BindingContext, _ EndpointContext,
 	}
 	if gv.Group != strimziv1.StrimziGroup {
 		// IMPORTANT: just pass through if this provider cannot manage the binding. Another provider in the chain may take care or it.
-		return nil, nil
+		return nil, nil //nolint:nilnil
 	}
 
 	camelKafka, err := s.toCamelKafka(ctx, endpoint)

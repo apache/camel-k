@@ -196,7 +196,7 @@ func (t *deployerTrait) SelectControllerStrategy(e *Environment) (*ControllerStr
 		return &strategy, nil
 	}
 
-	return nil, nil
+	return nil, nil //nolint:nilnil
 }
 
 func (t *deployerTrait) ControllerStrategySelectorOrder() int {

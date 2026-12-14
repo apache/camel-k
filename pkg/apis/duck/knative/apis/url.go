@@ -39,7 +39,7 @@ func init() {
 // ParseURL attempts to parse the given string as a URL. An empty string yields a nil URL.
 func ParseURL(u string) (*URL, error) {
 	if u == "" {
-		return nil, nil
+		return nil, nil //nolint:nilnil
 	}
 	pu, err := url.Parse(u)
 	if err != nil {

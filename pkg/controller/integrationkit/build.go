@@ -69,7 +69,7 @@ func (action *buildAction) Handle(ctx context.Context, kit *v1.IntegrationKit) (
 		return action.handleBuildRunning(ctx, kit)
 	}
 
-	return nil, nil
+	return nil, nil //nolint:nilnil
 }
 
 func (action *buildAction) handleBuildSubmitted(ctx context.Context, kit *v1.IntegrationKit) (*v1.IntegrationKit, error) {
@@ -96,7 +96,7 @@ func (action *buildAction) handleBuildSubmitted(ctx context.Context, kit *v1.Int
 		return kit, nil
 	}
 
-	return nil, nil
+	return nil, nil //nolint:nilnil
 }
 
 func (action *buildAction) createBuild(ctx context.Context, kit *v1.IntegrationKit) (*v1.Build, error) {
@@ -261,5 +261,5 @@ func (action *buildAction) handleBuildRunning(ctx context.Context, kit *v1.Integ
 		return kit, nil
 	}
 
-	return nil, nil
+	return nil, nil //nolint:nilnil
 }

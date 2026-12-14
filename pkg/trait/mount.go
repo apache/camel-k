@@ -492,7 +492,7 @@ func (t *mountTrait) computeApplicationProperties(e *Environment) (*corev1.Confi
 		}, nil
 	}
 
-	return nil, nil
+	return nil, nil //nolint:nilnil
 }
 
 // addSourcesProperties is in charge to add the sources in the application.properties required by Camel K Runtime.

@@ -248,7 +248,7 @@ func (t *gitOpsTrait) findOwnerPipe(ctx context.Context, it *v1.Integration) (*v
 		}
 	}
 
-	return nil, nil
+	return nil, nil //nolint:nilnil
 }
 
 // gitConf returns the git repo configuration where to pull the project from. If no value is provided, then, it takes

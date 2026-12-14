@@ -66,7 +66,7 @@ func (c *compositeKameletRepository) Get(ctx context.Context, name string) (*v1.
 		}
 	}
 
-	return nil, nil
+	return nil, nil //nolint:nilnil
 }
 
 func (c *compositeKameletRepository) String() string {

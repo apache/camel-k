@@ -60,11 +60,11 @@ func MapToKedaTriggerWithAutoMetadata(rawURI string, props map[string]string, au
 		return nil, err
 	}
 	if scheme == "" {
-		return nil, nil
+		return nil, nil //nolint:nilnil
 	}
 	mapper, found := GetMapper(scheme)
 	if !found {
-		return nil, nil
+		return nil, nil //nolint:nilnil
 	}
 	var kedaType string
 	var metadata map[string]string
@@ -76,7 +76,7 @@ func MapToKedaTriggerWithAutoMetadata(rawURI string, props map[string]string, au
 	// An empty type means that the mapper deliberately declined discovery
 	// (for example, because an explicit provider discriminator was absent).
 	if kedaType == "" {
-		return nil, nil
+		return nil, nil //nolint:nilnil
 	}
 
 	return &traitv1.KedaTrigger{

@@ -211,5 +211,5 @@ func (action *buildKitAction) checkIntegrationKit(ctx context.Context, integrati
 		return integration, nil
 	}
 
-	return nil, nil
+	return nil, nil //nolint:nilnil
 }

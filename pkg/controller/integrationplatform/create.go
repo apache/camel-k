@@ -108,7 +108,7 @@ func loadCatalog(ctx context.Context, c client.Client, namespace string, runtime
 		}
 	}
 
-	return nil, nil
+	return nil, nil //nolint:nilnil
 }
 
 //nolint:staticcheck

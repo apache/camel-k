@@ -170,7 +170,7 @@ func GetServiceType(ref v1.ObjectReference) (*knativev1.CamelServiceType, error)
 		}
 	}
 
-	return nil, nil
+	return nil, nil //nolint:nilnil
 }
 
 func fillMissingReferenceDataWith(serviceTypes []GroupVersionKindResource, ref v1.ObjectReference) []v1.ObjectReference {

@@ -39,7 +39,7 @@ func (e *emptyKameletRepository) List(_ context.Context) ([]string, error) {
 }
 
 func (e *emptyKameletRepository) Get(_ context.Context, _ string) (*v1.Kamelet, error) {
-	return nil, nil
+	return nil, nil //nolint:nilnil
 }
 
 func (e *emptyKameletRepository) String() string {

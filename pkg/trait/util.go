@@ -51,7 +51,7 @@ var exactVersionRegexp = regexp.MustCompile(`^(\d+)\.(\d+)\.(\d+)([\w-.]*)$`)
 // getIntegrationKit retrieves the kit set on the integration.
 func getIntegrationKit(ctx context.Context, c client.Client, integration *v1.Integration) (*v1.IntegrationKit, error) {
 	if integration.Status.IntegrationKit == nil {
-		return nil, nil
+		return nil, nil //nolint:nilnil
 	}
 
 	return kubernetes.GetIntegrationKit(ctx, c, integration.Status.IntegrationKit.Name, integration.Status.IntegrationKit.Namespace)
@@ -346,7 +346,7 @@ func ExtractAndMaybeDeleteTraits(c client.Client, annotations map[string]string,
 		}
 	}
 	if len(traitsPlainParams) == 0 {
-		return nil, nil
+		return nil, nil //nolint:nilnil
 	}
 	var traits v1.Traits
 	if err := ConfigureTraits(traitsPlainParams, &traits, catalog); err != nil {

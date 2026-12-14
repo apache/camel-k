@@ -68,7 +68,7 @@ func (action *monitorAction) Handle(ctx context.Context, kit *v1.IntegrationKit)
 
 	action.checkTraitAnnotationsDeprecatedNotice(kit)
 
-	return nil, nil
+	return nil, nil //nolint:nilnil
 }
 
 // Deprecated: to be removed in future versions, when we won't support any longer trait annotations into IntegrationKits.

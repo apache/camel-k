@@ -33,7 +33,6 @@ linters:
     - godox
     - ireturn
     - lll
-    - nilnil
     - noinlineerr
     - paralleltest
     - revive

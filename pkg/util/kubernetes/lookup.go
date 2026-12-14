@@ -98,7 +98,7 @@ func LookupPersistentVolumeClaim(ctx context.Context, c client.Client, ns string
 		Name:      name,
 	}
 	if err := c.Get(ctx, key, &pvc); err != nil && k8serrors.IsNotFound(err) {
-		return nil, nil
+		return nil, nil //nolint:nilnil
 	} else if err != nil {
 		return nil, err
 	}
@@ -119,7 +119,7 @@ func LookupStorageClass(ctx context.Context, c client.Client, ns string, name st
 		Name:      name,
 	}
 	if err := c.Get(ctx, key, &sc); err != nil && k8serrors.IsNotFound(err) {
-		return nil, nil
+		return nil, nil //nolint:nilnil
 	} else if err != nil {
 		return nil, err
 	}
@@ -132,7 +132,7 @@ func LookupDefaultStorageClass(ctx context.Context, c client.Client) (*storagev1
 	storageClasses, err := c.StorageV1().StorageClasses().List(ctx, metav1.ListOptions{})
 	if err != nil {
 		if k8serrors.IsNotFound(err) {
-			return nil, nil
+			return nil, nil //nolint:nilnil
 		}
 
 		return nil, err
@@ -143,7 +143,7 @@ func LookupDefaultStorageClass(ctx context.Context, c client.Client) (*storagev1
 		}
 	}
 
-	return nil, nil
+	return nil, nil //nolint:nilnil
 }
 
 // LookupServiceAccount will look for any k8s ServiceAccount with a given name in a given namespace.
@@ -159,7 +159,7 @@ func LookupServiceAccount(ctx context.Context, c client.Client, ns string, name 
 		Name:      name,
 	}
 	if err := c.Get(ctx, key, &sa); err != nil && k8serrors.IsNotFound(err) {
-		return nil, nil
+		return nil, nil //nolint:nilnil
 	} else if err != nil {
 		return nil, err
 	}
@@ -180,7 +180,7 @@ func LookupRole(ctx context.Context, c client.Client, ns string, name string) (*
 		Name:      name,
 	}
 	if err := c.Get(ctx, key, &r); err != nil && k8serrors.IsNotFound(err) {
-		return nil, nil
+		return nil, nil //nolint:nilnil
 	} else if err != nil {
 		return nil, err
 	}
@@ -201,7 +201,7 @@ func LookupRoleBinding(ctx context.Context, c client.Client, ns string, name str
 		Name:      name,
 	}
 	if err := c.Get(ctx, key, &rb); err != nil && k8serrors.IsNotFound(err) {
-		return nil, nil
+		return nil, nil //nolint:nilnil
 	} else if err != nil {
 		return nil, err
 	}
@@ -222,7 +222,7 @@ func LookupService(ctx context.Context, c client.Client, ns string, name string)
 		Name:      name,
 	}
 	if err := c.Get(ctx, key, &svc); err != nil && k8serrors.IsNotFound(err) {
-		return nil, nil
+		return nil, nil //nolint:nilnil
 	} else if err != nil {
 		return nil, err
 	}

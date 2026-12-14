@@ -95,7 +95,7 @@ func (action *monitorRoutineAction) Handle(ctx context.Context, build *v1.Build)
 	// We do this here to recover the running build state in the monitor in case of an operator restart
 	monitorRunningBuild(build)
 
-	return nil, nil
+	return nil, nil //nolint:nilnil
 }
 
 //nolint:gocognit,nestif

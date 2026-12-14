@@ -48,7 +48,7 @@ func LookupForPlatformName(ctx context.Context, c k8sclient.Reader, name string)
 		}
 	}
 
-	return nil, nil
+	return nil, nil //nolint:nilnil
 }
 
 //nolint:staticcheck

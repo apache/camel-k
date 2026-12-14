@@ -45,7 +45,7 @@ func (k BindingConverter) ID() string {
 func (k BindingConverter) Translate(ctx BindingContext, endpointCtx EndpointContext, e v1.Endpoint) (*Binding, error) {
 	if e.Ref == nil {
 		// works only on refs
-		return nil, nil
+		return nil, nil //nolint:nilnil
 	}
 	gv, err := schema.ParseGroupVersion(e.Ref.APIVersion)
 	if err != nil {
@@ -54,7 +54,7 @@ func (k BindingConverter) Translate(ctx BindingContext, endpointCtx EndpointCont
 
 	// it translates only Kamelet refs
 	if e.Ref.Kind != v1.KameletKind || gv.Group != v1.SchemeGroupVersion.Group {
-		return nil, nil
+		return nil, nil //nolint:nilnil
 	}
 
 	kameletName := url.PathEscape(e.Ref.Name)

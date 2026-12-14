@@ -43,5 +43,5 @@ func (action *errorAction) CanHandle(build *v1.Build) bool {
 
 // Handle handles the builds.
 func (action *errorAction) Handle(ctx context.Context, build *v1.Build) (*v1.Build, error) {
-	return nil, nil
+	return nil, nil //nolint:nilnil
 }

@@ -62,7 +62,7 @@ func (action *buildAction) Handle(ctx context.Context, it *v1.Integration) (*v1.
 		return action.handleBuildRunning(ctx, it)
 	}
 
-	return nil, nil
+	return nil, nil //nolint:nilnil
 }
 
 func (action *buildAction) handleBuildSubmitted(ctx context.Context, it *v1.Integration) (*v1.Integration, error) {
@@ -75,7 +75,7 @@ func (action *buildAction) handleBuildSubmitted(ctx context.Context, it *v1.Inte
 	if build != nil && build.Status.Phase == v1.BuildPhaseRunning {
 		action.L.Infof("build %s is still running. Integration %s needs to wait for it to complete", build.Name, it.Name)
 
-		return nil, nil
+		return nil, nil //nolint:nilnil
 	}
 
 	if err := action.createBuild(ctx, it); err != nil {

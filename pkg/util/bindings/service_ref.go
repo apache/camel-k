@@ -38,7 +38,7 @@ func (k ServiceRefBindingProvider) ID() string {
 func (k ServiceRefBindingProvider) Translate(ctx BindingContext, endpointCtx EndpointContext, e v1.Endpoint) (*Binding, error) {
 	if e.Ref == nil || (!isService(e.Ref) && !isIntegration(e.Ref) && !isPipe(e.Ref)) {
 		// works only on Service refs
-		return nil, nil
+		return nil, nil //nolint:nilnil
 	}
 
 	// IMPORTANT: when we have a Service associated to either a Pipe or an Integration,

@@ -191,7 +191,7 @@ func (o *promoteCmdOptions) getPipe(c client.Client, name string) (*v1.Pipe, err
 
 func (o *promoteCmdOptions) getIntegrationKit(c client.Client, ref *corev1.ObjectReference) (*v1.IntegrationKit, error) {
 	if ref == nil {
-		return nil, nil
+		return nil, nil //nolint:nilnil
 	}
 
 	return kubernetes.GetIntegrationKit(o.Context, c, ref.Name, ref.Namespace)

@@ -40,19 +40,19 @@ func (k KnativeURIBindingProvider) ID() string {
 func (k KnativeURIBindingProvider) Translate(ctx BindingContext, endpointCtx EndpointContext, e v1.Endpoint) (*Binding, error) {
 	if e.URI == nil {
 		// works only on uris
-		return nil, nil
+		return nil, nil //nolint:nilnil
 	}
 	if ctx.Profile != v1.TraitProfileKnative {
 		// use cloudevent binding only in Knative trait profile
-		return nil, nil
+		return nil, nil //nolint:nilnil
 	}
 	if !strings.HasPrefix(*e.URI, "http:") && !strings.HasPrefix(*e.URI, "https:") {
 		// only translates http/https uri to Knative calls
-		return nil, nil
+		return nil, nil //nolint:nilnil
 	}
 	if endpointCtx.Type == v1.EndpointTypeSource {
 		// HTTP/HTTPS uri are translated to Knative endpoints only when used as sinks
-		return nil, nil
+		return nil, nil //nolint:nilnil
 	}
 	originalURI, err := url.Parse(*e.URI)
 	if err != nil {

@@ -393,7 +393,7 @@ func (o *bindCmdOptions) nameForEndpoint(endpoint v1.Endpoint) string {
 
 func (o *bindCmdOptions) asEndpointProperties(props map[string]string) (*v1.EndpointProperties, error) {
 	if len(props) == 0 {
-		return nil, nil
+		return nil, nil //nolint:nilnil
 	}
 	data, err := json.Marshal(props)
 	if err != nil {

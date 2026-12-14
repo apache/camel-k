@@ -48,7 +48,7 @@ func (e *baseErrorHandler) Endpoint() *Endpoint {
 
 // Configuration --.
 func (e *baseErrorHandler) Configuration() (map[string]any, error) {
-	return nil, nil
+	return nil, nil //nolint:nilnil
 }
 
 // Validate --.

@@ -199,7 +199,7 @@ func (t *routeTrait) getTLSConfig(e *Environment) (*routev1.TLSConfig, error) {
 	}
 
 	if reflect.DeepEqual(config, routev1.TLSConfig{}) {
-		return nil, nil
+		return nil, nil //nolint:nilnil
 	}
 
 	return &config, nil

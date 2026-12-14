@@ -44,7 +44,7 @@ func (action *errorAction) CanHandle(kit *v1.IntegrationKit) bool {
 func (action *errorAction) Handle(ctx context.Context, kit *v1.IntegrationKit) (*v1.IntegrationKit, error) {
 	if kit.IsExternal() {
 		// do nothing, it's not a managed kit
-		return nil, nil
+		return nil, nil //nolint:nilnil
 	}
 	hash, err := digest.ComputeForIntegrationKit(kit)
 	if err != nil {
@@ -59,5 +59,5 @@ func (action *errorAction) Handle(ctx context.Context, kit *v1.IntegrationKit) (
 		return kit, nil
 	}
 
-	return nil, nil
+	return nil, nil //nolint:nilnil
 }

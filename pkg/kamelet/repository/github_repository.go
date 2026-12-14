@@ -103,7 +103,7 @@ func (c *githubKameletRepository) Get(ctx context.Context, name string) (*v1.Kam
 		}
 	}
 
-	return nil, nil
+	return nil, nil //nolint:nilnil
 }
 
 func (c *githubKameletRepository) listFiles(ctx context.Context) ([]*github.RepositoryContent, error) {

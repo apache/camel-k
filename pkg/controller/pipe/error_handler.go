@@ -32,7 +32,7 @@ const defaultCamelErrorHandler = "defaultErrorHandler"
 // If the bindings has no URI, then, you can assume it's a none Error Handler.
 func maybeErrorHandler(errHandlConf *v1.ErrorHandlerSpec, bindingContext bindings.BindingContext) (*bindings.Binding, error) {
 	if errHandlConf == nil {
-		return nil, nil
+		return nil, nil //nolint:nilnil
 	}
 
 	var errorHandlerBinding *bindings.Binding

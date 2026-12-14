@@ -55,7 +55,7 @@ func (a ArkMQBindingProvider) ID() string {
 func (a ArkMQBindingProvider) Translate(ctx BindingContext, _ EndpointContext, endpoint camelv1.Endpoint) (*Binding, error) {
 	if endpoint.Ref == nil {
 		// IMPORTANT: just pass through if this provider cannot manage the binding. Another provider in the chain may take care of it.
-		return nil, nil
+		return nil, nil //nolint:nilnil
 	}
 	gv, err := schema.ParseGroupVersion(endpoint.Ref.APIVersion)
 	if err != nil {
@@ -63,7 +63,7 @@ func (a ArkMQBindingProvider) Translate(ctx BindingContext, _ EndpointContext, e
 	}
 	if gv.Group != arkmqv1beta1.ArkMQGroup {
 		// IMPORTANT: just pass through if this provider cannot manage the binding. Another provider in the chain may take care of it.
-		return nil, nil
+		return nil, nil //nolint:nilnil
 	}
 
 	camelArkMQ, err := a.toCamelArkMQ(ctx, endpoint)

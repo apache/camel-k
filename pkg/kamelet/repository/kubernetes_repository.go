@@ -62,7 +62,7 @@ func (c *kubernetesKameletRepository) Get(ctx context.Context, name string) (*ca
 	kamelet, err := c.client.CamelV1().Kamelets(c.namespace).Get(ctx, name, v1.GetOptions{})
 	if err != nil && k8serrors.IsNotFound(err) {
 		// return nil if not found, so other repositories can try to find it
-		return nil, nil
+		return nil, nil //nolint:nilnil
 	}
 
 	return kamelet, err
