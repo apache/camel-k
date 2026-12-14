@@ -191,7 +191,7 @@ type Inspector interface {
 // InspectorForLanguage is the factory function to return a new inspector for the given language
 // with the catalog.
 func InspectorForLanguage(catalog *camel.RuntimeCatalog, language v1.Language) Inspector {
-	switch language {
+	switch language { //nolint:exhaustive
 	case v1.LanguageJavaSource:
 		return &JavaSourceInspector{
 			catalog: catalog,

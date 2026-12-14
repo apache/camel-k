@@ -80,7 +80,7 @@ func PortForward(ctx context.Context, c client.Client, ns, labelSelector string,
 				return nil
 			}
 
-			switch e.Type {
+			switch e.Type { //nolint:exhaustive
 			case watch.Added:
 				pod, ok := e.Object.(*corev1.Pod)
 				if !ok {

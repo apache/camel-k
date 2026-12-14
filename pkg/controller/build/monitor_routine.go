@@ -59,7 +59,7 @@ func (action *monitorRoutineAction) CanHandle(build *v1.Build) bool {
 
 // Handle handles the builds.
 func (action *monitorRoutineAction) Handle(ctx context.Context, build *v1.Build) (*v1.Build, error) {
-	switch build.Status.Phase {
+	switch build.Status.Phase { //nolint:exhaustive
 	case v1.BuildPhasePending:
 		if _, ok := routines.Load(build.Name); ok {
 			// Something went wrong. Let's fail the Build to start over a clean state.
@@ -214,7 +214,7 @@ func (action *monitorRoutineAction) updateBuildStatus(ctx context.Context, build
 
 		return err
 	}
-	switch target.Status.Phase {
+	switch target.Status.Phase { //nolint:exhaustive
 	case v1.BuildPhaseFailed:
 		action.L.Errorf(nil, "Build %s failed: %s", build.Name, target.Status.Error)
 	case v1.BuildPhaseError:

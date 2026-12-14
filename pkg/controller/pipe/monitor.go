@@ -118,7 +118,7 @@ func (action *monitorAction) Handle(ctx context.Context, pipe *v1.Pipe) (*v1.Pip
 	// Map integration phase and conditions to Pipe
 	target := pipe.DeepCopy()
 
-	switch it.Status.Phase {
+	switch it.Status.Phase { //nolint:exhaustive
 	case v1.IntegrationPhaseRunning:
 		target.Status.Phase = v1.PipePhaseReady
 		setPipeReadyCondition(target, &it)

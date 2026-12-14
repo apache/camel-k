@@ -250,7 +250,7 @@ func operatorToNodeSelectorOperator(operator selection.Operator) (corev1.NodeSel
 }
 
 func operatorToLabelSelectorOperator(operator selection.Operator) (metav1.LabelSelectorOperator, error) {
-	switch operator {
+	switch operator { //nolint:exhaustive
 	case selection.In, selection.Equals, selection.DoubleEquals:
 		return metav1.LabelSelectorOpIn, nil
 	case selection.NotIn, selection.NotEquals:

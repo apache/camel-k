@@ -122,7 +122,7 @@ func (o *logCmdOptions) run(cmd *cobra.Command, args []string) error {
 		// Found the integration so check its status using its phase
 		//
 		phase := integration.Status.Phase
-		switch phase {
+		switch phase { //nolint:exhaustive
 		case "Running":
 			//
 			// Found the running integration so step over to scraping its pod log

@@ -99,7 +99,7 @@ func getLanguageSettings(e *Environment, language v1.Language) languageSettings 
 
 // Provides the legacy settings of a given language.
 func getLegacyLanguageSettings(language v1.Language) languageSettings {
-	switch language {
+	switch language { //nolint:exhaustive
 	case v1.LanguageXML, v1.LanguageYaml, v1.LanguageKamelet:
 		return nativeSupportSettings
 	default:
@@ -228,7 +228,7 @@ func (t *quarkusTrait) Apply(e *Environment) error {
 		return t.applyWhileBuildingKit(e)
 	}
 
-	switch e.IntegrationKit.Status.Phase {
+	switch e.IntegrationKit.Status.Phase { //nolint:exhaustive
 	case v1.IntegrationKitPhaseBuildSubmitted:
 		return t.applyWhenBuildSubmitted(e)
 

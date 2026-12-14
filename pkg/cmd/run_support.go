@@ -41,7 +41,7 @@ func addDependency(cmd *cobra.Command, it *v1.Integration, dependency string, ca
 }
 
 func parseConfig(ctx context.Context, cmd *cobra.Command, c client.Client, config *resource.Config, integration *v1.Integration) error {
-	switch config.StorageType() {
+	switch config.StorageType() { //nolint:exhaustive
 	case resource.StorageTypeConfigmap:
 		//nolint:staticcheck
 		cm := kubernetes.LookupConfigmap(ctx, c, integration.Namespace, config.Name())

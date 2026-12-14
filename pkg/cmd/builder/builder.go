@@ -86,7 +86,7 @@ func Run(namespace string, buildName string, taskName string) {
 		)
 	}
 
-	switch status.Phase {
+	switch status.Phase { //nolint:exhaustive
 	case v1.BuildPhaseFailed, v1.BuildPhaseInterrupted, v1.BuildPhaseError:
 		log.Error(nil, status.Error)
 		// Write the error into the container termination message

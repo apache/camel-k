@@ -326,7 +326,7 @@ buildLoop:
 			continue
 		}
 
-		switch b.Status.Phase {
+		switch b.Status.Phase { //nolint:exhaustive
 		case BuildPhasePending, BuildPhaseRunning:
 			// handle suitable build that has started already
 			return true, &b

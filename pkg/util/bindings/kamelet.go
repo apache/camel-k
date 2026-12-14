@@ -97,7 +97,7 @@ func (k BindingConverter) Translate(ctx BindingContext, endpointCtx EndpointCont
 		dataTypeActionKamelet = defaultDataTypeActionKamelet
 	}
 
-	switch endpointCtx.Type {
+	switch endpointCtx.Type { //nolint:exhaustive
 	case v1.EndpointTypeAction:
 		steps := make([]map[string]any, 0)
 

@@ -524,7 +524,7 @@ func (t *knativeTrait) createTrigger(e *Environment, ref *corev1.ObjectReference
 	}
 
 	var trigger *eventing.Trigger
-	switch controllerStrategy {
+	switch controllerStrategy { //nolint:exhaustive
 	case ControllerStrategyKnativeService:
 		trigger, err = knativeutil.CreateKnativeServiceTrigger(*ref, e.Integration.Name, eventType, path, attributes)
 		if err != nil {

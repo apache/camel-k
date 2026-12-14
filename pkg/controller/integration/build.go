@@ -55,7 +55,7 @@ func (action *buildAction) CanHandle(kit *v1.Integration) bool {
 }
 
 func (action *buildAction) Handle(ctx context.Context, it *v1.Integration) (*v1.Integration, error) {
-	switch it.Status.Phase {
+	switch it.Status.Phase { //nolint:exhaustive
 	case v1.IntegrationPhaseBuildSubmitted:
 		return action.handleBuildSubmitted(ctx, it)
 	case v1.IntegrationPhaseBuildRunning:
@@ -205,7 +205,7 @@ func (action *buildAction) handleBuildRunning(ctx context.Context, it *v1.Integr
 		return nil, err
 	}
 
-	switch build.Status.Phase {
+	switch build.Status.Phase { //nolint:exhaustive
 	case v1.BuildPhaseRunning:
 		action.L.Debug("Build still running")
 	case v1.BuildPhaseSucceeded:

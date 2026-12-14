@@ -81,7 +81,7 @@ func getModelineOptions(line string, lang v1.Language) []Option {
 }
 
 func modelineRegexp(lang v1.Language) *regexp.Regexp {
-	switch lang {
+	switch lang { //nolint:exhaustive
 	case v1.LanguageYaml:
 		return yamlModelineRegexp
 	case v1.LanguageXML:

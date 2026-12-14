@@ -91,7 +91,7 @@ func removeNilValues(v reflect.Value, parent reflect.Value) {
 	for v.Kind() == reflect.Pointer || v.Kind() == reflect.Interface {
 		v = v.Elem()
 	}
-	switch v.Kind() {
+	switch v.Kind() { //nolint:exhaustive
 	case reflect.Array, reflect.Slice:
 		for i := range v.Len() {
 			removeNilValues(v.Index(i), v)

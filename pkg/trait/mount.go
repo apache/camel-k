@@ -404,7 +404,7 @@ func (t *mountTrait) mountProjectedResources(
 		// When no key is selected, keep Items nil so Kubernetes projects all keys,
 		// including keys added after the Integration has been deployed. Do not GET
 		// ConfigMaps or Secrets here: the pod volume references are sufficient.
-		switch conf.StorageType() {
+		switch conf.StorageType() { //nolint:exhaustive
 		case utilResource.StorageTypeConfigmap:
 			projections = append(projections, corev1.VolumeProjection{
 				ConfigMap: &corev1.ConfigMapProjection{

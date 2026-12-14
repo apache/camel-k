@@ -65,7 +65,7 @@ func WaitForS2iBuildCompletion(ctx context.Context, c client.Client, build *buil
 				return err
 			}
 
-			switch build.Status.Phase {
+			switch build.Status.Phase { //nolint:exhaustive
 			case buildv1.BuildPhaseComplete:
 				return nil
 			case buildv1.BuildPhaseCancelled, buildv1.BuildPhaseFailed, buildv1.BuildPhaseError:
