@@ -31,14 +31,14 @@ type FakeStatusWriter struct {
 func (s *FakeStatusWriter) Patch(ctx context.Context, obj controller.Object, patch controller.Patch, _ ...controller.SubResourcePatchOption) error {
 	return s.client.Patch(ctx, obj, patch)
 }
-func (s *FakeStatusWriter) Create(ctx context.Context, obj controller.Object, subResource controller.Object, opts ...controller.SubResourceCreateOption) error {
+func (s *FakeStatusWriter) Create(_ context.Context, _ controller.Object, _ controller.Object, _ ...controller.SubResourceCreateOption) error {
 	return nil
 }
 
-func (s *FakeStatusWriter) Update(ctx context.Context, obj controller.Object, opts ...controller.SubResourceUpdateOption) error {
+func (s *FakeStatusWriter) Update(_ context.Context, _ controller.Object, _ ...controller.SubResourceUpdateOption) error {
 	return nil
 }
 
-func (s *FakeStatusWriter) Apply(ctx context.Context, conf runtime.ApplyConfiguration, opts ...controller.SubResourceApplyOption) error {
+func (s *FakeStatusWriter) Apply(_ context.Context, _ runtime.ApplyConfiguration, _ ...controller.SubResourceApplyOption) error {
 	return nil
 }

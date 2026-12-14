@@ -32,7 +32,7 @@ func (k CamelURIBindingProvider) ID() string {
 }
 
 // Translate --.
-func (k CamelURIBindingProvider) Translate(_ BindingContext, endpointCtx EndpointContext, e v1.Endpoint) (*Binding, error) {
+func (k CamelURIBindingProvider) Translate(_ BindingContext, _ EndpointContext, e v1.Endpoint) (*Binding, error) {
 	if e.URI == nil {
 		// works only on uris
 		return nil, nil

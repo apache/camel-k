@@ -45,5 +45,5 @@ func (f *FakeRecorder) Eventf(obj runtime.Object, _ runtime.Object, eventtype, r
 	f.Kind = obj.GetObjectKind()
 }
 
-func (f *FakeRecorder) Event(_ runtime.Object, old runtime.Object, eventtype, reason, action, note string) {
+func (f *FakeRecorder) Event(_ runtime.Object, _ runtime.Object, _, _, _, _ string) {
 }

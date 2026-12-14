@@ -42,6 +42,6 @@ func (action *errorAction) CanHandle(build *v1.Build) bool {
 }
 
 // Handle handles the builds.
-func (action *errorAction) Handle(_ context.Context, build *v1.Build) (*v1.Build, error) {
+func (action *errorAction) Handle(_ context.Context, _ *v1.Build) (*v1.Build, error) {
 	return nil, nil
 }

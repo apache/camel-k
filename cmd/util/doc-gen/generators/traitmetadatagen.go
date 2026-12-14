@@ -84,7 +84,7 @@ func (g *traitMetaDataGen) Filter(_ *generator.Context, t *types.Type) bool {
 	return filter
 }
 
-func (g *traitMetaDataGen) GenerateType(_ *generator.Context, t *types.Type, out io.Writer) error {
+func (g *traitMetaDataGen) GenerateType(_ *generator.Context, t *types.Type, _ io.Writer) error {
 	traitID := g.getTraitID(t)
 	td := &traitMetaData{}
 	g.buildDescription(t, traitID, td)

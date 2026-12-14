@@ -42,7 +42,7 @@ func (i *IBMMQScaler) Component() string {
 // Map intentionally declines discovery without autoMetadata. IBM MQ and other
 // JMS providers share the same Camel component, so the provider cannot be
 // inferred safely from the endpoint URI.
-func (i *IBMMQScaler) Map(_ string, params map[string]string, props map[string]string) (string, map[string]string) {
+func (i *IBMMQScaler) Map(_ string, _ map[string]string, _ map[string]string) (string, map[string]string) {
 	return "", nil
 }
 
