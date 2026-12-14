@@ -42,13 +42,13 @@ func (i *IBMMQScaler) Component() string {
 // Map intentionally declines discovery without autoMetadata. IBM MQ and other
 // JMS providers share the same Camel component, so the provider cannot be
 // inferred safely from the endpoint URI.
-func (i *IBMMQScaler) Map(pathValue string, params map[string]string, props map[string]string) (string, map[string]string) {
+func (i *IBMMQScaler) Map(_ string, params map[string]string, props map[string]string) (string, map[string]string) {
 	return "", nil
 }
 
 // MapWithAutoMetadata maps JMS queue consumers only when the Integration
 // explicitly opts in to IBM MQ and provides KEDA's required admin REST host.
-func (i *IBMMQScaler) MapWithAutoMetadata(pathValue string, params map[string]string, props map[string]string, autoMetadata map[string]map[string]string) (string, map[string]string) {
+func (i *IBMMQScaler) MapWithAutoMetadata(pathValue string, params map[string]string, _ map[string]string, autoMetadata map[string]map[string]string) (string, map[string]string) {
 	ibmmqMetadata, ok := autoMetadata[ibmmqScalerType]
 	if !ok {
 		return "", nil

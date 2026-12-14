@@ -59,9 +59,8 @@ func (action *initializeAction) Handle(ctx context.Context, platform *v1.Integra
 			"Runtime version missing from build spec")
 
 		return platform, errors.New("runtime version missing from build spec")
-	} else {
-		platform.Status.Phase = v1.IntegrationPlatformPhaseCreating
 	}
+	platform.Status.Phase = v1.IntegrationPlatformPhaseCreating
 
 	return platform, nil
 }

@@ -35,7 +35,7 @@ type deploymentController struct {
 
 var _ controller = &deploymentController{}
 
-func (c *deploymentController) checkReadyCondition(ctx context.Context) (bool, error) {
+func (c *deploymentController) checkReadyCondition(_ context.Context) (bool, error) {
 	// Check the Deployment progression
 	progressing := kubernetes.GetDeploymentCondition(*c.obj, appsv1.DeploymentProgressing)
 	replicaFailure := kubernetes.GetDeploymentCondition(*c.obj, appsv1.DeploymentReplicaFailure)

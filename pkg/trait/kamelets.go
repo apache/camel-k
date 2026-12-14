@@ -139,9 +139,8 @@ func (t *kameletsTrait) collectKamelets(e *Environment) (map[string]*v1.Kamelet,
 			missingKamelets = append(missingKamelets, name)
 
 			continue
-		} else {
-			availableKamelets = append(availableKamelets, name)
 		}
+		availableKamelets = append(availableKamelets, name)
 		if kamelet.IsBundled() {
 			bundledKamelets = append(bundledKamelets, name)
 		}

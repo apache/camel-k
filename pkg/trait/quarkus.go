@@ -256,7 +256,7 @@ func (t *quarkusTrait) applyWhileBuildingKit(e *Environment) error {
 		e.IntegrationKits = append(e.IntegrationKits, *kit)
 	default:
 		// execute jvm mode before native mode
-		sort.Slice(t.Modes, func(i, j int) bool {
+		sort.Slice(t.Modes, func(i, _ int) bool {
 			return t.Modes[i] != traitv1.NativeQuarkusMode
 		})
 		for _, md := range t.Modes {

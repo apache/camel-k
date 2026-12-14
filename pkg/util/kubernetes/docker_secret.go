@@ -54,7 +54,7 @@ func buildDockerConfigJSON(server, username, password string) ([]byte, error) {
 }
 
 // DockerRegistrySecret returns a kubernetes.io/dockerconfigjson secret.
-func DockerRegistrySecret(ctx context.Context, namespace, name, server, username, password string) (*corev1.Secret, error) {
+func DockerRegistrySecret(_ context.Context, namespace, name, server, username, password string) (*corev1.Secret, error) {
 	dockerCfgJSON, err := buildDockerConfigJSON(server, username, password)
 	if err != nil {
 		return nil, fmt.Errorf("building docker config json: %w", err)
@@ -75,7 +75,7 @@ func DockerRegistrySecret(ctx context.Context, namespace, name, server, username
 // TLSSecretFromFiles mirrors `kubectl create secret tls --cert=<path> --key=<path>`,
 // reading the cert/key from disk and validating them the same way kubectl does
 // (tls.X509KeyPair) before submitting to the API.
-func TLSSecretFromFiles(ctx context.Context, namespace, name string, keyPath, certPath string) (*corev1.Secret, error) {
+func TLSSecretFromFiles(_ context.Context, namespace, name string, keyPath, certPath string) (*corev1.Secret, error) {
 	certData, err := os.ReadFile(certPath)
 	if err != nil {
 		return nil, fmt.Errorf("reading cert file %q: %w", certPath, err)

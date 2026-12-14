@@ -138,7 +138,7 @@ func decodeKey(target any, key string, settings map[string]any) error {
 }
 
 func decode(target any, v *viper.Viper) func(*cobra.Command, []string) error {
-	return func(cmd *cobra.Command, args []string) error {
+	return func(cmd *cobra.Command, _ []string) error {
 		path := pathToRoot(cmd)
 		if err := decodeKey(target, path, v.AllSettings()); err != nil {
 			return err
@@ -174,7 +174,7 @@ func stringToSliceHookFunc(comma rune) mapstructure.DecodeHookFunc {
 	}
 }
 
-func cmdOnly(cmd *cobra.Command, options any) *cobra.Command {
+func cmdOnly(cmd *cobra.Command, _ any) *cobra.Command {
 	return cmd
 }
 

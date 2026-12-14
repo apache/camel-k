@@ -66,7 +66,7 @@ func CreateContainerRegistrySelfSignedCerts(ctx context.Context, key, crt string
 }
 
 // OperatorStartupRegistry tries to install optional development container registry.
-func OperatorStartupRegistry(ctx context.Context, c client.Client, withSecret bool, crtSecret *corev1.Secret) (*registryConf, error) {
+func OperatorStartupRegistry(ctx context.Context, c client.Client, withSecret bool, crtSecret *corev1.Secret) (*registryConf, error) { //nolint:revive
 	secret, err := resources.Resource("/resources/registry/secret.yaml")
 	if err != nil {
 		return nil, fmt.Errorf("could not load development container registry Secret configuration: %w", err)

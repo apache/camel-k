@@ -120,9 +120,8 @@ kits:
 				}
 
 				continue kits
-			} else {
-				action.L.Debug("Cannot match kits", "env kit", kit.Name, "existing kit", k.Name)
 			}
+			action.L.Debug("Cannot match kits", "env kit", kit.Name, "existing kit", k.Name)
 		}
 
 		action.L.Debug("No existing kit available for integration. Creating a new one.",

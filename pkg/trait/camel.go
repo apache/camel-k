@@ -173,10 +173,10 @@ func (t *camelTrait) loadOrCreateCatalog(e *Environment) error {
 			var extraRepositories []string
 			// If the resource is targeting a specific operator, then, we must
 			// provide the same setting to the catalog
-			operatorId := ""
+			operatorID := ""
 			if e.Integration != nil {
 				if e.Integration.GetOperatorID() != "" {
-					operatorId = e.Integration.GetOperatorID()
+					operatorID = e.Integration.GetOperatorID()
 				}
 				if e.Integration.Spec.Repositories != nil {
 					extraRepositories = append(extraRepositories, e.Integration.Spec.Repositories...)
@@ -184,7 +184,7 @@ func (t *camelTrait) loadOrCreateCatalog(e *Environment) error {
 			}
 			if e.IntegrationKit != nil {
 				if e.IntegrationKit.GetOperatorID() != "" {
-					operatorId = e.IntegrationKit.GetOperatorID()
+					operatorID = e.IntegrationKit.GetOperatorID()
 				}
 				if e.IntegrationKit.Spec.Repositories != nil {
 					extraRepositories = append(extraRepositories, e.IntegrationKit.Spec.Repositories...)
@@ -198,7 +198,7 @@ func (t *camelTrait) loadOrCreateCatalog(e *Environment) error {
 			}
 
 			catalog, err = camel.CreateCatalog(e.Ctx, e.Client, catalogNamespace,
-				mavenSpec, platform.DefaultBuildTimeout, runtime, extraRepositories, operatorId)
+				mavenSpec, platform.DefaultBuildTimeout, runtime, extraRepositories, operatorID)
 			if err != nil {
 				return err
 			}

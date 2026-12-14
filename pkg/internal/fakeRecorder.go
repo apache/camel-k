@@ -35,7 +35,7 @@ type FakeRecorder struct {
 	Kind      schema.ObjectKind
 }
 
-func (f *FakeRecorder) Eventf(obj runtime.Object, old runtime.Object, eventtype, reason, action, note string, args ...any) {
+func (f *FakeRecorder) Eventf(obj runtime.Object, _ runtime.Object, eventtype, reason, action, note string, args ...any) {
 	f.Called = true
 	f.Obj = obj
 	f.Eventtype = eventtype
@@ -45,5 +45,5 @@ func (f *FakeRecorder) Eventf(obj runtime.Object, old runtime.Object, eventtype,
 	f.Kind = obj.GetObjectKind()
 }
 
-func (f *FakeRecorder) Event(obj runtime.Object, old runtime.Object, eventtype, reason, action, note string) {
+func (f *FakeRecorder) Event(_ runtime.Object, old runtime.Object, eventtype, reason, action, note string) {
 }

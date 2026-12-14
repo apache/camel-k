@@ -78,7 +78,7 @@ func (c *cronJobController) checkReadyCondition(ctx context.Context) (bool, erro
 	return false, nil
 }
 
-func (c *cronJobController) updateReadyCondition(readyPods int32) bool {
+func (c *cronJobController) updateReadyCondition(_ int32) bool {
 	switch {
 	case c.obj.Status.LastScheduleTime == nil:
 		c.integration.SetReadyCondition(corev1.ConditionTrue,
