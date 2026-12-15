@@ -46,5 +46,16 @@ runs:
 
         kubectl wait --for=condition=available deployment/nexus -n "${{ inputs.namespace }}" --timeout=300s
 
+        # Nexus 3 disables anonymous access by default; enable it for Maven builds
+        ADMIN_PASSWORD=$(kubectl exec -n "${{ inputs.namespace }}" deployment/nexus -- cat /nexus-data/admin.password)
+        kubectl port-forward -n "${{ inputs.namespace }}" svc/nexus 18081:80 >/dev/null 2>&1 &
+        PF_PID=$!
+        trap 'kill "$PF_PID" >/dev/null 2>&1 || true' EXIT
+        curl -sf --retry 5 --retry-delay 1 --retry-connrefused \
+          -u "admin:${ADMIN_PASSWORD}" \
+          -X PUT "http://127.0.0.1:18081/service/rest/v1/security/anonymous" \
+          -H "Content-Type: application/json" \
+          -d '{"enabled": true, "userId": "anonymous", "realmName": "NexusAuthorizingRealm"}'
+
         echo "E2E_TEST_MAVEN_PROXY_COPY=true" >> "$GITHUB_ENV"
         echo "E2E_TEST_MAVEN_PROXY_CONFIGMAP=${{ inputs.configmap-name }}" >> "$GITHUB_ENV"
