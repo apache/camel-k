@@ -93,6 +93,10 @@ func (bm *Monitor) canSchedule(ctx context.Context, c ctrl.Reader, build *v1.Bui
 		return false, nil, err
 	}
 
+	// Several operators may share the same namespace: the order strategy must only consider
+	// the builds handled by the same operator as the one scheduling this build.
+	builds.Items = filterBuildsByOperatorID(builds.Items, v1.GetOperatorIDAnnotation(build))
+
 	var reason string
 	allowed := true
 	condition := scheduledReadyBuildcondition(build.Name)
@@ -129,6 +133,18 @@ func (bm *Monitor) canSchedule(ctx context.Context, c ctrl.Reader, build *v1.Bui
 	}
 
 	return allowed, condition, nil
+}
+
+// filterBuildsByOperatorID returns only the builds annotated with the given operator id.
+func filterBuildsByOperatorID(items []v1.Build, operatorID string) []v1.Build {
+	filtered := make([]v1.Build, 0, len(items))
+	for i := range items {
+		if v1.GetOperatorIDAnnotation(&items[i]) == operatorID {
+			filtered = append(filtered, items[i])
+		}
+	}
+
+	return filtered
 }
 
 func monitorRunningBuild(build *v1.Build) {
