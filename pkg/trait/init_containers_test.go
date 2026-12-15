@@ -24,6 +24,7 @@ import (
 	v1 "github.com/apache/camel-k/v2/pkg/apis/camel/v1"
 	"github.com/apache/camel-k/v2/pkg/apis/camel/v1/trait"
 	"github.com/apache/camel-k/v2/pkg/internal"
+	"github.com/apache/camel-k/v2/pkg/platform"
 	"github.com/apache/camel-k/v2/pkg/util/camel"
 	"github.com/apache/camel-k/v2/pkg/util/defaults"
 	"github.com/apache/camel-k/v2/pkg/util/kubernetes"
@@ -296,7 +297,8 @@ func TestParseTasks(t *testing.T) {
 	})
 }
 
-func TestApplyInitContainerWithAgents(t *testing.T) {
+func applyInitContainerWithAgents(t *testing.T, expectedImage string) {
+	t.Helper()
 	deployment := &appsv1.Deployment{
 		ObjectMeta: metav1.ObjectMeta{
 			Name: "my-it",
@@ -346,12 +348,28 @@ func TestApplyInitContainerWithAgents(t *testing.T) {
 
 	require.Len(t, deploy.Spec.Template.Spec.InitContainers, 1)
 	assert.Equal(t, defaultAgentInitContainerName, deploy.Spec.Template.Spec.InitContainers[0].Name)
-	assert.Equal(t, defaults.BaseImage(), deploy.Spec.Template.Spec.InitContainers[0].Image)
+	assert.Equal(t, expectedImage, deploy.Spec.Template.Spec.InitContainers[0].Image)
 	assert.Equal(t, []string{"curl"}, deploy.Spec.Template.Spec.InitContainers[0].Command)
 	assert.Equal(t, []string{
 		"-o", "/agents/my-agent.jar", "my-url", "-o", "/agents/my-agent-2.jar", "my-url-2"},
 		deploy.Spec.Template.Spec.InitContainers[0].Args)
 	assert.NotEqual(t, ptr.To(corev1.ContainerRestartPolicyAlways), deploy.Spec.Template.Spec.InitContainers[0].RestartPolicy)
+}
+
+func TestApplyInitContainerWithAgents(t *testing.T) {
+	operatorImage := platform.OperatorImage
+	platform.OperatorImage = "my-registry/camel-k-operator:1.2.3"
+	t.Cleanup(func() { platform.OperatorImage = operatorImage })
+
+	applyInitContainerWithAgents(t, "my-registry/camel-k-operator:1.2.3")
+}
+
+func TestApplyInitContainerWithAgentsFallbackToBaseImage(t *testing.T) {
+	operatorImage := platform.OperatorImage
+	platform.OperatorImage = ""
+	t.Cleanup(func() { platform.OperatorImage = operatorImage })
+
+	applyInitContainerWithAgents(t, defaults.BaseImage())
 }
 
 func TestApplyInitContainerWithCACert(t *testing.T) {
