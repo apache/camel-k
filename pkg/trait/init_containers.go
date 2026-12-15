@@ -27,6 +27,7 @@ import (
 
 	traitv1 "github.com/apache/camel-k/v2/pkg/apis/camel/v1/trait"
 	serving "github.com/apache/camel-k/v2/pkg/apis/duck/knative/serving/v1"
+	"github.com/apache/camel-k/v2/pkg/platform"
 	"github.com/apache/camel-k/v2/pkg/util/defaults"
 	"k8s.io/apimachinery/pkg/api/resource"
 	"k8s.io/utils/ptr"
@@ -87,9 +88,16 @@ func (t *initContainersTrait) Configure(e *Environment) (bool, *TraitCondition, 
 			for _, agent := range jvmAgents {
 				curlArgs = append(curlArgs, "-o", fmt.Sprintf("%s/%s.jar", defaultAgentDir, agent.name), agent.url)
 			}
+			// The agent is downloaded with curl, which is guaranteed to be available
+			// in the operator image only (the base image may not ship it, ie JDK 25).
+			agentDownloadImage := platform.OperatorImage
+			if agentDownloadImage == "" {
+				// Operator image unknown (ie, operator running out of cluster)
+				agentDownloadImage = defaults.BaseImage()
+			}
 			agentDownloadTask := containerTask{
 				name:    defaultAgentInitContainerName,
-				image:   defaults.BaseImage(),
+				image:   agentDownloadImage,
 				command: "curl",
 				args:    curlArgs,
 			}
