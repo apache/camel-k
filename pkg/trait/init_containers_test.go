@@ -347,9 +347,10 @@ func TestApplyInitContainerWithAgents(t *testing.T) {
 	require.Len(t, deploy.Spec.Template.Spec.InitContainers, 1)
 	assert.Equal(t, defaultAgentInitContainerName, deploy.Spec.Template.Spec.InitContainers[0].Name)
 	assert.Equal(t, defaults.BaseImage(), deploy.Spec.Template.Spec.InitContainers[0].Image)
+	assert.Equal(t, []string{"curl"}, deploy.Spec.Template.Spec.InitContainers[0].Command)
 	assert.Equal(t, []string{
-		"/bin/bash", "-c", "curl -o /agents/my-agent.jar my-url && curl -o /agents/my-agent-2.jar my-url-2"},
-		deploy.Spec.Template.Spec.InitContainers[0].Command)
+		"-o", "/agents/my-agent.jar", "my-url", "-o", "/agents/my-agent-2.jar", "my-url-2"},
+		deploy.Spec.Template.Spec.InitContainers[0].Args)
 	assert.NotEqual(t, ptr.To(corev1.ContainerRestartPolicyAlways), deploy.Spec.Template.Spec.InitContainers[0].RestartPolicy)
 }
 

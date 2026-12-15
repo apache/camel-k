@@ -41,6 +41,7 @@ type containerTask struct {
 	name          string
 	image         string
 	command       string
+	args          []string
 	isSidecar     bool
 	requestCPU    string
 	requestMemory string
@@ -82,17 +83,15 @@ func (t *initContainersTrait) Configure(e *Environment) (bool, *TraitCondition, 
 			if err != nil {
 				return false, nil, err
 			}
-			curlDownloadAgents := ""
+			curlArgs := make([]string, 0, len(jvmAgents)*3)
 			for _, agent := range jvmAgents {
-				if curlDownloadAgents != "" {
-					curlDownloadAgents += " && "
-				}
-				curlDownloadAgents += fmt.Sprintf("curl -o %s/%s.jar %s", defaultAgentDir, agent.name, agent.url)
+				curlArgs = append(curlArgs, "-o", fmt.Sprintf("%s/%s.jar", defaultAgentDir, agent.name), agent.url)
 			}
 			agentDownloadTask := containerTask{
 				name:    defaultAgentInitContainerName,
 				image:   defaults.BaseImage(),
-				command: fmt.Sprintf("/bin/bash -c \"%s\"", curlDownloadAgents),
+				command: "curl",
+				args:    curlArgs,
 			}
 			t.tasks = append(t.tasks, agentDownloadTask)
 		}
@@ -183,6 +182,7 @@ func (t *initContainersTrait) configureContainers(containers *[]corev1.Container
 			Name:    task.name,
 			Image:   task.image,
 			Command: splitContainerCommand(task.command),
+			Args:    task.args,
 			Env:     task.env,
 		}
 		if task.isSidecar {
