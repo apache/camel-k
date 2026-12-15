@@ -347,9 +347,10 @@ func TestApplyInitContainerWithAgents(t *testing.T) {
 	require.Len(t, deploy.Spec.Template.Spec.InitContainers, 1)
 	assert.Equal(t, defaultAgentInitContainerName, deploy.Spec.Template.Spec.InitContainers[0].Name)
 	assert.Equal(t, defaults.BaseImage(), deploy.Spec.Template.Spec.InitContainers[0].Image)
-	assert.Equal(t, []string{
-		"/bin/bash", "-c", "curl -o /agents/my-agent.jar my-url && curl -o /agents/my-agent-2.jar my-url-2"},
-		deploy.Spec.Template.Spec.InitContainers[0].Command)
+	assert.Equal(t, []string{"/bin/bash"}, deploy.Spec.Template.Spec.InitContainers[0].Command)
+	assert.Equal(t, []string{"-c", "curl -o /agents/my-agent.jar my-url && curl -o /agents/my-agent-2.jar my-url-2"},
+		deploy.Spec.Template.Spec.InitContainers[0].Args)
+	assert.NotEqual(t, ptr.To(corev1.ContainerRestartPolicyAlways), deploy.Spec.Template.Spec.InitContainers[0].RestartPolicy)
 	assert.NotEqual(t, ptr.To(corev1.ContainerRestartPolicyAlways), deploy.Spec.Template.Spec.InitContainers[0].RestartPolicy)
 }
 
@@ -468,9 +469,12 @@ func TestApplyInitContainerWithMultipleCACerts(t *testing.T) {
 	assert.Equal(t, "generate-truststore", initContainer.Name)
 	assert.Equal(t, defaults.BaseImage(), initContainer.Image)
 
-	commandStr := strings.Join(initContainer.Command, " ")
-	assert.Contains(t, commandStr, "/bin/bash")
+	assert.Equal(t, []string{"/bin/bash"}, initContainer.Command)
+	require.Len(t, initContainer.Args, 2)
+	assert.Equal(t, "-c", initContainer.Args[0])
+	commandStr := initContainer.Args[1]
 	assert.Contains(t, commandStr, "keytool")
+	assert.Contains(t, commandStr, "custom-ca-0")
 	assert.Contains(t, commandStr, "custom-ca-0")
 	assert.Contains(t, commandStr, "custom-ca-1")
 	assert.Contains(t, commandStr, "custom-ca-2")
@@ -600,8 +604,10 @@ func TestApplyInitContainerWithBaseTruststore(t *testing.T) {
 	initContainer := deploy.Spec.Template.Spec.InitContainers[0]
 	assert.Equal(t, "generate-truststore", initContainer.Name)
 
-	commandStr := strings.Join(initContainer.Command, " ")
-	assert.Contains(t, commandStr, "/bin/bash")
+	assert.Equal(t, []string{"/bin/bash"}, initContainer.Command)
+	require.Len(t, initContainer.Args, 2)
+	assert.Equal(t, "-c", initContainer.Args[0])
+	commandStr := initContainer.Args[1]
 
 	assert.Contains(t, commandStr, "cp /opt/java/openjdk/lib/security/cacerts")
 	assert.NotContains(t, commandStr, "keytool -storepasswd")

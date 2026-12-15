@@ -41,6 +41,7 @@ type containerTask struct {
 	name          string
 	image         string
 	command       string
+	args          []string
 	isSidecar     bool
 	requestCPU    string
 	requestMemory string
@@ -92,7 +93,8 @@ func (t *initContainersTrait) Configure(e *Environment) (bool, *TraitCondition, 
 			agentDownloadTask := containerTask{
 				name:    defaultAgentInitContainerName,
 				image:   defaults.BaseImage(),
-				command: fmt.Sprintf("/bin/bash -c \"%s\"", curlDownloadAgents),
+				command: "/bin/bash",
+				args:    []string{"-c", curlDownloadAgents},
 			}
 			t.tasks = append(t.tasks, agentDownloadTask)
 		}
@@ -128,13 +130,20 @@ func (t *initContainersTrait) Configure(e *Environment) (bool, *TraitCondition, 
 			}
 
 			fullCommand := strings.Join(allCommands, " && ")
+			var caCertTask containerTask
 			if len(allCommands) > 1 || jvm.hasBaseTruststore() {
-				fullCommand = fmt.Sprintf("/bin/bash -c \"%s\"", fullCommand)
-			}
-			caCertTask := containerTask{
-				name:    "generate-truststore",
-				image:   defaults.BaseImage(),
-				command: fullCommand,
+				caCertTask = containerTask{
+					name:    "generate-truststore",
+					image:   defaults.BaseImage(),
+					command: "/bin/bash",
+					args:    []string{"-c", fullCommand},
+				}
+			} else {
+				caCertTask = containerTask{
+					name:    "generate-truststore",
+					image:   defaults.BaseImage(),
+					command: fullCommand,
+				}
 			}
 			t.tasks = append(t.tasks, caCertTask)
 		}
@@ -183,6 +192,7 @@ func (t *initContainersTrait) configureContainers(containers *[]corev1.Container
 			Name:    task.name,
 			Image:   task.image,
 			Command: splitContainerCommand(task.command),
+			Args:    task.args,
 			Env:     task.env,
 		}
 		if task.isSidecar {
