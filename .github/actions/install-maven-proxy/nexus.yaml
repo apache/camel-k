@@ -46,6 +46,8 @@ spec:
           env:
             - name: INSTALL4J_ADD_VM_PARAMS
               value: "-Xms512m -Xmx512m -XX:MaxDirectMemorySize=512m -Djava.util.prefs.userRoot=/nexus-data/javaprefs"
+            - name: NEXUS_SECURITY_RANDOMPASSWORD
+              value: "false"
           ports:
             - containerPort: 8081
               name: 8081-tcp
