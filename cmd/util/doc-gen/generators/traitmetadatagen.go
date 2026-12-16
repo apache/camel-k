@@ -69,7 +69,7 @@ func (g *traitMetaDataGen) Filename() string {
 	return "zz_desc_generated.go"
 }
 
-func (g *traitMetaDataGen) Filter(context *generator.Context, t *types.Type) bool {
+func (g *traitMetaDataGen) Filter(_ *generator.Context, t *types.Type) bool {
 	filter := false
 	for _, c := range t.CommentLines {
 		if strings.Contains(c, tagTrait) {
@@ -83,7 +83,7 @@ func (g *traitMetaDataGen) Filter(context *generator.Context, t *types.Type) boo
 	return filter
 }
 
-func (g *traitMetaDataGen) GenerateType(context *generator.Context, t *types.Type, out io.Writer) error {
+func (g *traitMetaDataGen) GenerateType(_ *generator.Context, t *types.Type, _ io.Writer) error {
 	traitID := g.getTraitID(t)
 	td := &traitMetaData{}
 	g.buildDescription(t, traitID, td)

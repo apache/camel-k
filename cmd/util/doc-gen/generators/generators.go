@@ -60,7 +60,7 @@ func Packages(context *generator.Context, arguments *args.GeneratorArgs) generat
 		packages = append(packages, &generator.DefaultPackage{
 			PackageName: strings.Split(filepath.Base(pkg.Path), ".")[0],
 			PackagePath: pkg.Path,
-			GeneratorFunc: func(c *generator.Context) []generator.Generator {
+			GeneratorFunc: func(_ *generator.Context) []generator.Generator {
 				return []generator.Generator{NewTraitDocGen(arguments), NewtraitMetaDataGen(arguments)}
 			},
 		})

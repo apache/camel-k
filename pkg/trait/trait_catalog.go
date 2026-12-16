@@ -117,7 +117,7 @@ func (c *Catalog) apply(environment *Environment) ([]*TraitCondition, *v1.Traits
 func (c *Catalog) executedTraitCondition(executedTrait []Trait) (*TraitCondition, v1.Traits, error) {
 	var traits v1.Traits
 	var traitMap = make(map[string]map[string]any)
-	traitIds := make([]string, 0)
+	traitIDs := make([]string, 0)
 	for _, trait := range executedTrait {
 		data, err := json.Marshal(trait)
 		if err != nil {
@@ -131,7 +131,7 @@ func (c *Catalog) executedTraitCondition(executedTrait []Trait) (*TraitCondition
 			traitMap[string(trait.ID())] = traitIDMap
 		}
 
-		traitIds = append(traitIds, string(trait.ID()))
+		traitIDs = append(traitIDs, string(trait.ID()))
 	}
 
 	traitData, err := json.Marshal(traitMap)
@@ -142,7 +142,7 @@ func (c *Catalog) executedTraitCondition(executedTrait []Trait) (*TraitCondition
 		return nil, traits, err
 	}
 
-	message := "Applied traits: " + strings.Join(traitIds, ",")
+	message := "Applied traits: " + strings.Join(traitIDs, ",")
 	c.L.Debug(message)
 
 	return NewIntegrationCondition("", v1.IntegrationConditionTraitInfo, corev1.ConditionTrue, TraitConfigurationReason, message), traits, nil
