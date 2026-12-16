@@ -178,12 +178,12 @@ func (c *FakeClient) GetConfig() *rest.Config {
 	return &rest.Config{}
 }
 
-func (c *FakeClient) GetCurrentNamespace(kubeConfig string) (string, error) {
+func (c *FakeClient) GetCurrentNamespace(_ string) (string, error) {
 	return "", nil
 }
 
 // Patch mimicks patch for server-side apply and simply creates the obj.
-func (c *FakeClient) Patch(ctx context.Context, obj controller.Object, patch controller.Patch, opts ...controller.PatchOption) error {
+func (c *FakeClient) Patch(ctx context.Context, obj controller.Object, _ controller.Patch, _ ...controller.PatchOption) error {
 	if err := c.Create(ctx, obj); err != nil {
 		// Create fails if object already exists. Try to update it.
 		return c.Update(ctx, obj)
@@ -261,7 +261,7 @@ type FakeSAR struct {
 }
 
 // Create fake create implementation (needed in cross namespace Kamelets test). Only allow `cross-ns-sa` user in `default` namespace.
-func (f *FakeSAR) Create(ctx context.Context, sar *authv1.SubjectAccessReview, opts metav1.CreateOptions) (*authv1.SubjectAccessReview, error) {
+func (f *FakeSAR) Create(_ context.Context, sar *authv1.SubjectAccessReview, _ metav1.CreateOptions) (*authv1.SubjectAccessReview, error) {
 	ra := sar.Spec.ResourceAttributes
 	allowed := sar.Spec.User == "system:serviceaccount:default:cross-ns-sa" && ra.Verb == "get" &&
 		ra.Resource == "kamelets" && ra.Name != "restricted-kamelet"
@@ -288,11 +288,11 @@ func (f *FakeDiscovery) ServerResourcesForGroupVersion(groupVersion string) (*me
 			return &metav1.APIResourceList{
 				GroupVersion: "image.openshift.io/v1",
 			}, nil
-		} else {
-			return nil, k8serrors.NewNotFound(schema.GroupResource{
-				Group: "image.openshift.io",
-			}, "")
 		}
+
+		return nil, k8serrors.NewNotFound(schema.GroupResource{
+			Group: "image.openshift.io",
+		}, "")
 	}
 
 	// used to verify if cert-manager is installed

@@ -61,7 +61,7 @@ func (action *errorRecoveryAction) CanHandle(build *v1.Build) bool {
 	return build.Status.Phase == v1.BuildPhaseFailed
 }
 
-func (action *errorRecoveryAction) Handle(ctx context.Context, build *v1.Build) (*v1.Build, error) {
+func (action *errorRecoveryAction) Handle(_ context.Context, build *v1.Build) (*v1.Build, error) {
 	if build.Status.Failure == nil {
 		build.Status.Failure = &v1.Failure{
 			Reason: build.Status.Error,

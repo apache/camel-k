@@ -27,7 +27,7 @@ import (
 	"github.com/apache/camel-k/v2/pkg/apis/duck/keda/v1alpha1"
 	"github.com/apache/camel-k/v2/pkg/metadata"
 	kedamapper "github.com/apache/camel-k/v2/pkg/trait/keda"
-	_ "github.com/apache/camel-k/v2/pkg/trait/keda/scalers"
+	_ "github.com/apache/camel-k/v2/pkg/trait/keda/scalers" // register the KEDA scalers via their init functions
 	corev1 "k8s.io/api/core/v1"
 	"k8s.io/utils/ptr"
 )

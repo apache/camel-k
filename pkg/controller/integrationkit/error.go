@@ -41,7 +41,7 @@ func (action *errorAction) CanHandle(kit *v1.IntegrationKit) bool {
 	return kit.Status.Phase == v1.IntegrationKitPhaseError
 }
 
-func (action *errorAction) Handle(ctx context.Context, kit *v1.IntegrationKit) (*v1.IntegrationKit, error) {
+func (action *errorAction) Handle(_ context.Context, kit *v1.IntegrationKit) (*v1.IntegrationKit, error) {
 	if kit.IsExternal() {
 		// do nothing, it's not a managed kit
 		return nil, nil

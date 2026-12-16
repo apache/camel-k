@@ -40,6 +40,6 @@ func (action *monitorAction) CanHandle(catalog *v1.CamelCatalog) bool {
 	return catalog.Status.Phase == v1.CamelCatalogPhaseReady || catalog.Status.Phase == v1.CamelCatalogPhaseError
 }
 
-func (action *monitorAction) Handle(ctx context.Context, catalog *v1.CamelCatalog) (*v1.CamelCatalog, error) {
+func (action *monitorAction) Handle(_ context.Context, catalog *v1.CamelCatalog) (*v1.CamelCatalog, error) {
 	return catalog, nil
 }

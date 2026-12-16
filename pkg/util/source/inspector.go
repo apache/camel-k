@@ -217,7 +217,7 @@ func (i *baseInspector) Extract(v1.SourceSpec, *Metadata) error {
 	return nil
 }
 
-func (i *baseInspector) ReplaceFromURI(source *v1.SourceSpec, newFromURI string) (bool, error) {
+func (i *baseInspector) ReplaceFromURI(_ *v1.SourceSpec, _ string) (bool, error) {
 	return false, nil
 }
 
