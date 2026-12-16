@@ -46,5 +46,21 @@ runs:
 
         kubectl wait --for=condition=available deployment/nexus -n "${{ inputs.namespace }}" --timeout=300s
 
+        # Nexus 3.77+ Community Edition returns 403 Forbidden until the EULA is accepted via REST API
+        kubectl port-forward -n "${{ inputs.namespace }}" svc/nexus 18081:80 >/dev/null 2>&1 &
+        PF_PID=$!
+        trap 'kill "$PF_PID" >/dev/null 2>&1 || true' EXIT
+        EULA_JSON=$(curl -sf --retry 5 --retry-delay 1 --retry-connrefused \
+          -u "admin:admin123" \
+          "http://127.0.0.1:18081/service/rest/v1/system/eula" | jq -c '.accepted = true')
+        curl -sf -u "admin:admin123" \
+          -X POST "http://127.0.0.1:18081/service/rest/v1/system/eula" \
+          -H "Content-Type: application/json" \
+          -d "$EULA_JSON"
+        # Verify Maven Central proxy works end-to-end
+        curl -sf -u "admin:admin123" \
+          "http://127.0.0.1:18081/repository/maven-public/org/apache/camel/k/camel-k-maven-plugin/3.15.3/camel-k-maven-plugin-3.15.3.pom" \
+          -o /dev/null
+
         echo "E2E_TEST_MAVEN_PROXY_COPY=true" >> "$GITHUB_ENV"
         echo "E2E_TEST_MAVEN_PROXY_CONFIGMAP=${{ inputs.configmap-name }}" >> "$GITHUB_ENV"

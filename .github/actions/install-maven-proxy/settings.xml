@@ -28,6 +28,14 @@
       <name>Maven Repository Manager</name>
       <url>http://nexus.camel.svc/repository/maven-public/</url>
       <mirrorOf>central</mirrorOf>
+      <blocked>false</blocked>
+    </mirror>
+    <mirror>
+      <id>maven-default-http-blocker</id>
+      <mirrorOf>external:nothing</mirrorOf>
+      <name>Disable default HTTP blocker for internal cluster Maven proxy</name>
+      <url>http://0.0.0.0/</url>
+      <blocked>false</blocked>
     </mirror>
   </mirrors>
 </settings>
