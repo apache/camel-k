@@ -36,7 +36,6 @@ linters:
     - nilnil
     - noinlineerr
     - paralleltest
-    - revive
     - tagliatelle
     - varnamelen
     - wrapcheck

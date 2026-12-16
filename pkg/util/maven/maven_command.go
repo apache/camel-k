@@ -57,12 +57,12 @@ func (c *Command) Do(ctx context.Context) error {
 }
 
 // DoPom is in charge to generate the pom file.
-func (c *Command) DoPom(ctx context.Context) error {
+func (c *Command) DoPom(_ context.Context) error {
 	return generateProjectPom(c.context, c.project)
 }
 
 // DoSettings is in charge to prepare the maven settings required for a maven project.
-func (c *Command) DoSettings(ctx context.Context) error {
+func (c *Command) DoSettings(_ context.Context) error {
 	if err := generateProjectSettings(c.context); err != nil {
 		return err
 	}

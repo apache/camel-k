@@ -36,7 +36,7 @@ func (a *ArtemisScaler) Component() string {
 	return "amqp"
 }
 
-func (a *ArtemisScaler) Map(pathValue string, params map[string]string, props map[string]string) (string, map[string]string) {
+func (a *ArtemisScaler) Map(pathValue string, _ map[string]string, props map[string]string) (string, map[string]string) {
 	metadata := make(map[string]string)
 	queueName := strings.TrimPrefix(pathValue, "queue:")
 	if queueName != "" && !strings.HasPrefix(queueName, "topic:") {

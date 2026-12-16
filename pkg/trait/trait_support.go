@@ -49,7 +49,7 @@ func ValidateTraits(catalog *Catalog, traits []string) error {
 	return nil
 }
 
-func ConfigureTraits(options []string, traits any, catalog Finder) error {
+func ConfigureTraits(options []string, traits any, _ Finder) error {
 	config, err := optionsToMap(options)
 	if err != nil {
 		return err

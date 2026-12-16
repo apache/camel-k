@@ -188,7 +188,7 @@ func fatalDeploymentError(operationErr, rollbackErr error) error {
 	))
 }
 
-func (t *deployerTrait) SelectControllerStrategy(e *Environment) (*ControllerStrategy, error) {
+func (t *deployerTrait) SelectControllerStrategy(_ *Environment) (*ControllerStrategy, error) {
 	//nolint:staticcheck
 	if t.Kind != "" {
 		strategy := ControllerStrategy(t.Kind)

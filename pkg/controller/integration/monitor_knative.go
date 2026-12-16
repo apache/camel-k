@@ -35,7 +35,7 @@ type knativeServiceController struct {
 
 var _ controller = &knativeServiceController{}
 
-func (c *knativeServiceController) checkReadyCondition(ctx context.Context) (bool, error) {
+func (c *knativeServiceController) checkReadyCondition(_ context.Context) (bool, error) {
 	// Check the KnativeService conditions
 	if ready := kubernetes.GetKnativeServiceCondition(*c.obj, servingv1.ServiceConditionReady); ready != nil &&
 		ready.Status == metav1.ConditionFalse && ready.Reason == "RevisionFailed" {
@@ -48,7 +48,7 @@ func (c *knativeServiceController) checkReadyCondition(ctx context.Context) (boo
 	return false, nil
 }
 
-func (c *knativeServiceController) updateReadyCondition(readyPods int32) bool {
+func (c *knativeServiceController) updateReadyCondition(_ int32) bool {
 	ready := kubernetes.GetKnativeServiceCondition(*c.obj, servingv1.ServiceConditionReady)
 	if ready == nil {
 		c.integration.SetReadyCondition(corev1.ConditionFalse, "", "")

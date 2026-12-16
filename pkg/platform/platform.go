@@ -167,9 +167,8 @@ func findLocal(ctx context.Context, c k8sclient.Reader, namespace string) (*v1.I
 			log.Debugf("Found active integration platform %s in namespace %s", platform.Name, namespace)
 
 			return &platform, nil
-		} else {
-			fallback = &platform
 		}
+		fallback = &platform
 	}
 
 	if fallback != nil {

@@ -34,7 +34,7 @@ const (
 
 // TraitCondition is used to get all information/warning about a trait configuration.
 // It should either use an IntegrationConditionType or IntegrationKitConditionType.
-type TraitCondition struct {
+type TraitCondition struct { //nolint:revive
 	traitID                  string
 	integrationConditionType v1.IntegrationConditionType
 	conditionStatus          corev1.ConditionStatus

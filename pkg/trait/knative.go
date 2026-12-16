@@ -213,7 +213,7 @@ func (t *knativeTrait) Apply(e *Environment) error {
 func (t *knativeTrait) configureChannels(e *Environment, env *knativeapi.CamelEnvironment) error {
 	// Sources
 	err := t.ifServiceMissingDo(e, env, t.ChannelSources, knativeapi.CamelServiceTypeChannel, knativeapi.CamelEndpointKindSource,
-		func(ref *corev1.ObjectReference, serviceURI string, urlProvider func() (*url.URL, error)) error {
+		func(ref *corev1.ObjectReference, _ string, urlProvider func() (*url.URL, error)) error {
 			loc, err := urlProvider()
 			if err != nil {
 				return err
@@ -248,7 +248,7 @@ func (t *knativeTrait) configureChannels(e *Environment, env *knativeapi.CamelEn
 
 	// Sinks
 	err = t.ifServiceMissingDo(e, env, t.ChannelSinks, knativeapi.CamelServiceTypeChannel, knativeapi.CamelEndpointKindSink,
-		func(ref *corev1.ObjectReference, serviceURI string, urlProvider func() (*url.URL, error)) error {
+		func(ref *corev1.ObjectReference, _ string, urlProvider func() (*url.URL, error)) error {
 			loc, err := urlProvider()
 			if err != nil {
 				return err
@@ -307,7 +307,7 @@ func (t *knativeTrait) configureEndpoints(e *Environment, env *knativeapi.CamelE
 
 	// Sinks
 	err := t.ifServiceMissingDo(e, env, t.EndpointSinks, knativeapi.CamelServiceTypeEndpoint, knativeapi.CamelEndpointKindSink,
-		func(ref *corev1.ObjectReference, serviceURI string, urlProvider func() (*url.URL, error)) error {
+		func(ref *corev1.ObjectReference, _ string, urlProvider func() (*url.URL, error)) error {
 			loc, err := urlProvider()
 			if err != nil {
 				return err
@@ -367,7 +367,7 @@ func (t *knativeTrait) configureEvents(e *Environment, env *knativeapi.CamelEnvi
 
 	// Sinks
 	err = t.ifServiceMissingDo(e, env, t.EventSinks, knativeapi.CamelServiceTypeEvent, knativeapi.CamelEndpointKindSink,
-		func(ref *corev1.ObjectReference, serviceURI string, urlProvider func() (*url.URL, error)) error {
+		func(ref *corev1.ObjectReference, _ string, urlProvider func() (*url.URL, error)) error {
 			loc, err := urlProvider()
 			if err != nil {
 				return err
@@ -429,7 +429,7 @@ func (t *knativeTrait) configureSinkBinding(e *Environment, env *knativeapi.Came
 		return fmt.Errorf("sinkbinding can only be used with a single sink: found %d sinks", len(services))
 	}
 
-	err := t.withServiceDo(false, e, env, services, serviceType, knativeapi.CamelEndpointKindSink, func(ref *corev1.ObjectReference, serviceURI string, _ func() (*url.URL, error)) error {
+	err := t.withServiceDo(false, e, env, services, serviceType, knativeapi.CamelEndpointKindSink, func(ref *corev1.ObjectReference, _ string, _ func() (*url.URL, error)) error {
 		// Mark the service which will be used as SinkBinding
 		env.SetSinkBinding(ref.Name, knativeapi.CamelEndpointKindSink, serviceType, ref.APIVersion, ref.Kind)
 
@@ -449,7 +449,7 @@ func (t *knativeTrait) configureSinkBinding(e *Environment, env *knativeapi.Came
 				return nil
 			}
 
-			controller := e.Resources.GetController(func(object ctrl.Object) bool {
+			controller := e.Resources.GetController(func(_ ctrl.Object) bool {
 				return true
 			})
 			if controller != nil && !reflect.ValueOf(controller).IsNil() {

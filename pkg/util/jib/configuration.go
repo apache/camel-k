@@ -107,7 +107,7 @@ const XMLJibProfile = `
 `
 
 // JibMavenProfile creates a maven profile defining jib plugin build.
-func JibMavenProfile(jibMavenPluginVersion string, jibLayerFilterExtensionMavenVersion string) maven.Profile {
+func JibMavenProfile(jibMavenPluginVersion string, jibLayerFilterExtensionMavenVersion string) maven.Profile { //nolint:revive
 	jibPlugin := maven.Plugin{
 		GroupID:    "com.google.cloud.tools",
 		ArtifactID: "jib-maven-plugin",

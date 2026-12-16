@@ -58,6 +58,6 @@ func (n *NativeSourcesAdapter) NativeMavenProperty() string {
 }
 
 // QuarkusRuntimeSupport is used to get the proper native configuration based on the Camel Quarkus version.
-func QuarkusRuntimeSupport(version string) QuarkusRuntimeNativeAdapter {
+func QuarkusRuntimeSupport(_ string) QuarkusRuntimeNativeAdapter {
 	return &NativeSourcesAdapter{}
 }

@@ -108,19 +108,18 @@ func (t *jibTask) Do(ctx context.Context) v1.BuildStatus {
 		_ = cleanRegistryConfig(registryConfigDir)
 
 		return status.Failed(myerror)
-	} else {
-		log.Debug("jib integration image containerization did run successfully")
-		status.Image = t.task.Image
-
-		// retrieve image digest
-		mavenDigest, errDigest := util.ReadFile(filepath.Join(mavenDir, jib.JibDigestFile))
-		if errDigest != nil {
-			_ = cleanRegistryConfig(registryConfigDir)
-
-			return status.Failed(errDigest)
-		}
-		status.Digest = string(mavenDigest)
 	}
+	log.Debug("jib integration image containerization did run successfully")
+	status.Image = t.task.Image
+
+	// retrieve image digest
+	mavenDigest, errDigest := util.ReadFile(filepath.Join(mavenDir, jib.JibDigestFile))
+	if errDigest != nil {
+		_ = cleanRegistryConfig(registryConfigDir)
+
+		return status.Failed(errDigest)
+	}
+	status.Digest = string(mavenDigest)
 
 	if registryConfigDir != "" {
 		if err := cleanRegistryConfig(registryConfigDir); err != nil {

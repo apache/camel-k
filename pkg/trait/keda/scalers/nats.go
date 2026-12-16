@@ -45,7 +45,7 @@ func (n *NatsScaler) Component() string {
 	return "nats"
 }
 
-func (n *NatsScaler) Map(pathValue string, params map[string]string, props map[string]string) (string, map[string]string) {
+func (n *NatsScaler) Map(_ string, params map[string]string, props map[string]string) (string, map[string]string) {
 	option := func(name, property string) string {
 		if v := params[name]; v != "" {
 			return v

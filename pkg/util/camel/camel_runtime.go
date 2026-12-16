@@ -35,7 +35,7 @@ import (
 // CreateCatalog --.
 func CreateCatalog(
 	ctx context.Context, client client.Client, namespace string,
-	mavenSpec v1.MavenSpec, timeout time.Duration, runtime v1.RuntimeSpec, extraRepositories []string, operatorId string) (*RuntimeCatalog, error) {
+	mavenSpec v1.MavenSpec, timeout time.Duration, runtime v1.RuntimeSpec, extraRepositories []string, operatorID string) (*RuntimeCatalog, error) {
 	ctx, cancel := context.WithTimeout(ctx, timeout)
 	defer cancel()
 	catalog, err := GenerateCatalog(ctx, client, namespace, mavenSpec, runtime, extraRepositories)
@@ -53,8 +53,8 @@ func CreateCatalog(
 	cx.Labels[kubernetes.CamelLabelRuntimeProvider] = string(runtime.Provider)
 	cx.Labels["camel.apache.org/catalog.generated"] = "true"
 
-	if operatorId != "" {
-		cx.SetOperatorID(operatorId)
+	if operatorID != "" {
+		cx.SetOperatorID(operatorID)
 	}
 
 	if err := client.Create(ctx, &cx); err != nil {

@@ -68,7 +68,7 @@ func (t *initTrait) Apply(e *Environment) error {
 	// the dependencies trait runs earlier than some task such as the cron one, we need to
 	// register a post step processor that recompute the dependencies based on the declared
 	// capabilities.
-	e.PostStepProcessors = append(e.PostStepProcessors, func(environment *Environment) error {
+	e.PostStepProcessors = append(e.PostStepProcessors, func(_ *Environment) error {
 		// The camel catalog is set up by the camel trait, so it may not be available for
 		// traits executed before that one.
 		if e.CamelCatalog != nil {

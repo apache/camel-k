@@ -86,14 +86,14 @@ func (g *traitDocGen) Filename() string {
 	return "zz_generated_doc.go"
 }
 
-func (g *traitDocGen) Filter(context *generator.Context, t *types.Type) bool {
+func (g *traitDocGen) Filter(_ *generator.Context, t *types.Type) bool {
 	comments := strings.Join(t.CommentLines, " ")
 	match := strings.Contains(comments, tagTrait) && !strings.Contains(comments, tagInternal)
 
 	return match
 }
 
-func (g *traitDocGen) GenerateType(context *generator.Context, t *types.Type, out io.Writer) error {
+func (g *traitDocGen) GenerateType(context *generator.Context, t *types.Type, _ io.Writer) error {
 	customArgs, ok := g.arguments.CustomArgs.(*CustomArgs)
 	if !ok {
 		return fmt.Errorf("type assertion failed: %v", g.arguments.CustomArgs)
@@ -123,7 +123,7 @@ func (g *traitDocGen) GenerateType(context *generator.Context, t *types.Type, ou
 	return nil
 }
 
-func (g *traitDocGen) Finalize(c *generator.Context, w io.Writer) error {
+func (g *traitDocGen) Finalize(c *generator.Context, _ io.Writer) error {
 	return g.FinalizeNav(c)
 }
 

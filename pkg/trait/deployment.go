@@ -88,7 +88,7 @@ func (t *deploymentTrait) Configure(e *Environment) (bool, *TraitCondition, erro
 	return e.IntegrationInPhase(v1.IntegrationPhaseDeploying), nil, nil
 }
 
-func (t *deploymentTrait) SelectControllerStrategy(e *Environment) (*ControllerStrategy, error) {
+func (t *deploymentTrait) SelectControllerStrategy(_ *Environment) (*ControllerStrategy, error) {
 	deploymentStrategy := ControllerStrategyDeployment
 
 	return &deploymentStrategy, nil

@@ -171,7 +171,7 @@ func applyKamelets(ctx context.Context, c client.Client, platform *v1.Integratio
 	applier := c.ServerOrClientSideApplier()
 	dir := path.Join(kameletDir, "kamelets")
 
-	err := filepath.WalkDir(dir, func(p string, f fs.DirEntry, err error) error {
+	err := filepath.WalkDir(dir, func(_ string, f fs.DirEntry, err error) error {
 		if err != nil {
 			return err
 		}

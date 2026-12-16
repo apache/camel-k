@@ -86,10 +86,9 @@ func (action *createAction) Handle(ctx context.Context, platform *v1.Integration
 		action.L.Infof("IntegrationPlatform is about to install Apache Kamelet Catalog version %s", platform.Status.Build.RuntimeCoreVersion)
 
 		return installKamelets(ctx, action.client, platform)
-	} else {
-		action.L.Info("IntegrationPlatform has no Camel core version. " +
-			"It is likely an unsupported specification, please, update to the latest one")
 	}
+	action.L.Info("IntegrationPlatform has no Camel core version. " +
+		"It is likely an unsupported specification, please, update to the latest one")
 
 	return platform, nil
 }
