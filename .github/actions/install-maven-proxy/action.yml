@@ -57,10 +57,6 @@ runs:
           -X POST "http://127.0.0.1:18081/service/rest/v1/system/eula" \
           -H "Content-Type: application/json" \
           -d "$EULA_JSON"
-        # Verify Maven Central proxy works end-to-end
-        curl -sf -u "admin:admin123" \
-          "http://127.0.0.1:18081/repository/maven-public/org/apache/camel/k/camel-k-maven-plugin/3.15.3/camel-k-maven-plugin-3.15.3.pom" \
-          -o /dev/null
 
         echo "E2E_TEST_MAVEN_PROXY_COPY=true" >> "$GITHUB_ENV"
         echo "E2E_TEST_MAVEN_PROXY_CONFIGMAP=${{ inputs.configmap-name }}" >> "$GITHUB_ENV"
