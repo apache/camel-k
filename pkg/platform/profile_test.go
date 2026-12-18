@@ -43,9 +43,6 @@ func TestFindOrApplyIntegrationProfile(t *testing.T) {
 	require.NoError(t, err)
 
 	integration := v1.Integration{
-		TypeMeta: metav1.TypeMeta{
-			Kind: v1.IntegrationKind,
-		},
 		ObjectMeta: metav1.ObjectMeta{
 			Name:      "test",
 			Namespace: "ns",
@@ -79,9 +76,6 @@ func TestFindOrApplyIntegrationMissing(t *testing.T) {
 	require.NoError(t, err)
 
 	integration := v1.Integration{
-		TypeMeta: metav1.TypeMeta{
-			Kind: v1.IntegrationKind,
-		},
 		ObjectMeta: metav1.ObjectMeta{
 			Name:      "test",
 			Namespace: "ns",

@@ -22,7 +22,7 @@ import (
 	"testing"
 
 	"github.com/apache/camel-k/v2/pkg/internal"
-	"k8s.io/apimachinery/pkg/runtime"
+	ctrl "sigs.k8s.io/controller-runtime/pkg/client"
 
 	"github.com/apache/camel-k/v2/pkg/util/defaults"
 	"github.com/spf13/cobra"
@@ -32,7 +32,7 @@ import (
 
 const cmdVersion = "version"
 
-func initializeVersionCmdOptions(t *testing.T, initObjs ...runtime.Object) (*versionCmdOptions, *cobra.Command, RootCmdOptions) {
+func initializeVersionCmdOptions(t *testing.T, initObjs ...ctrl.Object) (*versionCmdOptions, *cobra.Command, RootCmdOptions) {
 	t.Helper()
 
 	fakeClient, err := internal.NewFakeClient(initObjs...)

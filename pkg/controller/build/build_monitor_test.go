@@ -29,7 +29,7 @@ import (
 	"github.com/stretchr/testify/require"
 	corev1 "k8s.io/api/core/v1"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
-	"k8s.io/apimachinery/pkg/runtime"
+	ctrl "sigs.k8s.io/controller-runtime/pkg/client"
 )
 
 func TestAllowBuildRequeue(t *testing.T) {
@@ -272,7 +272,7 @@ func TestMonitorDependencyMatchingBuilds(t *testing.T) {
 
 	for _, tc := range testcases {
 		t.Run(tc.name, func(t *testing.T) {
-			var initObjs []runtime.Object
+			var initObjs []ctrl.Object
 			for _, build := range append(tc.running, tc.builds...) {
 				initObjs = append(initObjs, build)
 			}
@@ -337,10 +337,6 @@ func newNativeBuildInPhase(namespace string, name string, phase v1.BuildPhase, d
 
 func newBuildWithLayoutInPhase(namespace string, name string, layout string, phase v1.BuildPhase, dependencies ...string) *v1.Build {
 	return &v1.Build{
-		TypeMeta: metav1.TypeMeta{
-			APIVersion: v1.SchemeGroupVersion.String(),
-			Kind:       v1.BuildKind,
-		},
 		ObjectMeta: metav1.ObjectMeta{
 			Namespace: namespace,
 			Name:      name,
