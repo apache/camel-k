@@ -35,7 +35,7 @@ import (
 // CreateCatalog --.
 func CreateCatalog(
 	ctx context.Context, client client.Client, namespace string,
-	mavenSpec v1.MavenSpec, timeout time.Duration, runtime v1.RuntimeSpec, extraRepositories []string, operatorID string) (*RuntimeCatalog, error) {
+	mavenSpec v1.MavenSpec, timeout time.Duration, runtime v1.RuntimeSpec, extraRepositories []string) (*RuntimeCatalog, error) {
 	ctx, cancel := context.WithTimeout(ctx, timeout)
 	defer cancel()
 	catalog, err := GenerateCatalog(ctx, client, namespace, mavenSpec, runtime, extraRepositories)

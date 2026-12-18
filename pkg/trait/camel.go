@@ -170,9 +170,6 @@ func (t *camelTrait) loadOrCreateCatalog(e *Environment) error {
 		if exactVersionRegexp.MatchString(t.runtimeVersion) {
 			mavenSpec := e.Platform.Maven.MavenSpec
 			var extraRepositories []string
-			// If the resource is targeting a specific operator, then, we must
-			// provide the same setting to the catalog
-			operatorID := ""
 			if e.Integration != nil {
 				if e.Integration.Spec.Repositories != nil {
 					extraRepositories = append(extraRepositories, e.Integration.Spec.Repositories...)
@@ -191,7 +188,7 @@ func (t *camelTrait) loadOrCreateCatalog(e *Environment) error {
 			}
 
 			catalog, err = camel.CreateCatalog(e.Ctx, e.Client, catalogNamespace,
-				mavenSpec, platform.DefaultBuildTimeout, runtime, extraRepositories, operatorID)
+				mavenSpec, platform.DefaultBuildTimeout, runtime, extraRepositories)
 			if err != nil {
 				return err
 			}
