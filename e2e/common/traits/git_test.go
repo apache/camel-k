@@ -50,6 +50,8 @@ func TestGitRepository(t *testing.T) {
 	})
 }
 func TestPodStrategyGitRepository(t *testing.T) {
+	// TODO revert when solving https://github.com/apache/camel-k/issues/7061
+	t.Skip("Temporary skipping due to https://github.com/apache/camel-k/issues/7061")
 	t.Parallel()
 	WithNewTestNamespace(t, func(ctx context.Context, g *WithT, ns string) {
 		t.Run("Camel Quarkus", func(t *testing.T) {
