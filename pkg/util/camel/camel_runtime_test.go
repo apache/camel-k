@@ -55,7 +55,6 @@ func TestCreateCatalog(t *testing.T) {
 		pl.BuildTimeout,
 		v1.RuntimeSpec{Provider: v1.RuntimeProviderQuarkus, Version: defaults.CamelKRuntimeCatalogVersion},
 		nil,
-		"",
 	)
 	require.NoError(t, err)
 	assert.NotNil(t, catalog)
