@@ -36,10 +36,6 @@ import (
 
 func TestPipeIntegrationSpecChanged(t *testing.T) {
 	pipe := &v1.Pipe{
-		TypeMeta: metav1.TypeMeta{
-			APIVersion: v1.SchemeGroupVersion.String(),
-			Kind:       v1.PipeKind,
-		},
 		ObjectMeta: metav1.ObjectMeta{
 			Namespace: "ns",
 			Name:      "my-pipe",
@@ -57,10 +53,6 @@ func TestPipeIntegrationSpecChanged(t *testing.T) {
 		},
 	}
 	it := &v1.Integration{
-		TypeMeta: metav1.TypeMeta{
-			APIVersion: v1.SchemeGroupVersion.String(),
-			Kind:       v1.IntegrationKind,
-		},
 		ObjectMeta: metav1.ObjectMeta{
 			Namespace: "ns",
 			Name:      "my-pipe",
@@ -85,10 +77,6 @@ func TestPipeIntegrationSpecChanged(t *testing.T) {
 
 func TestPipeIntegrationReady(t *testing.T) {
 	pipe := &v1.Pipe{
-		TypeMeta: metav1.TypeMeta{
-			APIVersion: v1.SchemeGroupVersion.String(),
-			Kind:       v1.PipeKind,
-		},
 		ObjectMeta: metav1.ObjectMeta{
 			Namespace: "ns",
 			Name:      "my-pipe",
@@ -130,10 +118,6 @@ func TestPipeIntegrationReady(t *testing.T) {
 
 func TestPipeIntegrationUnknown(t *testing.T) {
 	pipe := &v1.Pipe{
-		TypeMeta: metav1.TypeMeta{
-			APIVersion: v1.SchemeGroupVersion.String(),
-			Kind:       v1.PipeKind,
-		},
 		ObjectMeta: metav1.ObjectMeta{
 			Namespace: "ns",
 			Name:      "my-pipe",
@@ -174,10 +158,6 @@ func TestPipeIntegrationUnknown(t *testing.T) {
 
 func TestPipeIntegrationError(t *testing.T) {
 	pipe := &v1.Pipe{
-		TypeMeta: metav1.TypeMeta{
-			APIVersion: v1.SchemeGroupVersion.String(),
-			Kind:       v1.PipeKind,
-		},
 		ObjectMeta: metav1.ObjectMeta{
 			Namespace: "ns",
 			Name:      "my-pipe",
@@ -220,10 +200,6 @@ func TestPipeIntegrationError(t *testing.T) {
 
 func TestPipeIntegrationErrorFromPipeErrorPhase(t *testing.T) {
 	pipe := &v1.Pipe{
-		TypeMeta: metav1.TypeMeta{
-			APIVersion: v1.SchemeGroupVersion.String(),
-			Kind:       v1.PipeKind,
-		},
 		ObjectMeta: metav1.ObjectMeta{
 			Namespace: "ns",
 			Name:      "my-pipe",
@@ -250,10 +226,6 @@ func TestPipeIntegrationErrorFromPipeErrorPhase(t *testing.T) {
 
 func TestPipeIntegrationCreatingFromPipeErrorPhase(t *testing.T) {
 	pipe := &v1.Pipe{
-		TypeMeta: metav1.TypeMeta{
-			APIVersion: v1.SchemeGroupVersion.String(),
-			Kind:       v1.PipeKind,
-		},
 		ObjectMeta: metav1.ObjectMeta{
 			Namespace: "ns",
 			Name:      "my-pipe",
@@ -286,10 +258,6 @@ func TestPipeIntegrationCreatingFromPipeErrorPhase(t *testing.T) {
 
 func TestPipeIntegrationCreatingFromPipeCreatingPhase(t *testing.T) {
 	pipe := &v1.Pipe{
-		TypeMeta: metav1.TypeMeta{
-			APIVersion: v1.SchemeGroupVersion.String(),
-			Kind:       v1.PipeKind,
-		},
 		ObjectMeta: metav1.ObjectMeta{
 			Namespace: "ns",
 			Name:      "my-pipe",
@@ -331,10 +299,6 @@ func TestPipeIntegrationCreatingFromPipeCreatingPhase(t *testing.T) {
 
 func TestPipeIntegrationBuildComplete(t *testing.T) {
 	pipe := &v1.Pipe{
-		TypeMeta: metav1.TypeMeta{
-			APIVersion: v1.SchemeGroupVersion.String(),
-			Kind:       v1.PipeKind,
-		},
 		ObjectMeta: metav1.ObjectMeta{
 			Namespace: "ns",
 			Name:      "my-pipe",

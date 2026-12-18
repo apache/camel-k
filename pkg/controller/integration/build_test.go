@@ -97,10 +97,6 @@ func TestIntegrationBuildSubmitted(t *testing.T) {
 
 func TestIntegrationBuildRunningBuildMissing(t *testing.T) {
 	it := &v1.Integration{
-		TypeMeta: metav1.TypeMeta{
-			APIVersion: v1.SchemeGroupVersion.String(),
-			Kind:       v1.IntegrationKind,
-		},
 		ObjectMeta: metav1.ObjectMeta{
 			Namespace: "ns",
 			Name:      "my-it",
@@ -129,10 +125,6 @@ func TestIntegrationBuildRunningBuildMissing(t *testing.T) {
 
 func TestIntegrationBuildRunningBuildSucceeded(t *testing.T) {
 	it := &v1.Integration{
-		TypeMeta: metav1.TypeMeta{
-			APIVersion: v1.SchemeGroupVersion.String(),
-			Kind:       v1.IntegrationKind,
-		},
 		ObjectMeta: metav1.ObjectMeta{
 			Namespace: "ns",
 			Name:      "my-it",
@@ -147,10 +139,6 @@ func TestIntegrationBuildRunningBuildSucceeded(t *testing.T) {
 		},
 	}
 	build := &v1.Build{
-		TypeMeta: metav1.TypeMeta{
-			APIVersion: v1.SchemeGroupVersion.String(),
-			Kind:       v1.BuildKind,
-		},
 		ObjectMeta: metav1.ObjectMeta{
 			Namespace: "ns",
 			Name:      "my-it",
@@ -184,10 +172,6 @@ func TestIntegrationBuildRunningBuildSucceeded(t *testing.T) {
 
 func TestIntegrationBuildRunningBuildError(t *testing.T) {
 	it := &v1.Integration{
-		TypeMeta: metav1.TypeMeta{
-			APIVersion: v1.SchemeGroupVersion.String(),
-			Kind:       v1.IntegrationKind,
-		},
 		ObjectMeta: metav1.ObjectMeta{
 			Namespace: "ns",
 			Name:      "my-it",
@@ -202,10 +186,6 @@ func TestIntegrationBuildRunningBuildError(t *testing.T) {
 		},
 	}
 	build := &v1.Build{
-		TypeMeta: metav1.TypeMeta{
-			APIVersion: v1.SchemeGroupVersion.String(),
-			Kind:       v1.BuildKind,
-		},
 		ObjectMeta: metav1.ObjectMeta{
 			Namespace: "ns",
 			Name:      "my-it",

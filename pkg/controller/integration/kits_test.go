@@ -36,10 +36,6 @@ import (
 func TestLookupKitForIntegration_DiscardKitsInError(t *testing.T) {
 	c, err := internal.NewFakeClient(
 		&v1.IntegrationKit{
-			TypeMeta: metav1.TypeMeta{
-				APIVersion: v1.SchemeGroupVersion.String(),
-				Kind:       v1.IntegrationKitKind,
-			},
 			ObjectMeta: metav1.ObjectMeta{
 				Namespace: "ns",
 				Name:      "my-kit-1",
@@ -58,10 +54,6 @@ func TestLookupKitForIntegration_DiscardKitsInError(t *testing.T) {
 			},
 		},
 		&v1.IntegrationKit{
-			TypeMeta: metav1.TypeMeta{
-				APIVersion: v1.SchemeGroupVersion.String(),
-				Kind:       v1.IntegrationKitKind,
-			},
 			ObjectMeta: metav1.ObjectMeta{
 				Namespace: "ns",
 				Name:      "my-kit-2",
@@ -84,10 +76,6 @@ func TestLookupKitForIntegration_DiscardKitsInError(t *testing.T) {
 	require.NoError(t, err)
 
 	kits, err := lookupKitsForIntegration(context.TODO(), c, &v1.Integration{
-		TypeMeta: metav1.TypeMeta{
-			APIVersion: v1.SchemeGroupVersion.String(),
-			Kind:       v1.IntegrationKind,
-		},
 		ObjectMeta: metav1.ObjectMeta{
 			Namespace: "ns",
 			Name:      "my-integration",
@@ -110,10 +98,6 @@ func TestLookupKitForIntegration_DiscardKitsWithIncompatibleTraits(t *testing.T)
 	c, err := internal.NewFakeClient(
 		// Should be discarded because it does not contain the required traits
 		&v1.IntegrationKit{
-			TypeMeta: metav1.TypeMeta{
-				APIVersion: v1.SchemeGroupVersion.String(),
-				Kind:       v1.IntegrationKitKind,
-			},
 			ObjectMeta: metav1.ObjectMeta{
 				Namespace: "ns",
 				Name:      "my-kit-1",
@@ -134,10 +118,6 @@ func TestLookupKitForIntegration_DiscardKitsWithIncompatibleTraits(t *testing.T)
 		// Should be discarded because it contains a subset of the required traits but
 		// with different configuration value
 		&v1.IntegrationKit{
-			TypeMeta: metav1.TypeMeta{
-				APIVersion: v1.SchemeGroupVersion.String(),
-				Kind:       v1.IntegrationKitKind,
-			},
 			ObjectMeta: metav1.ObjectMeta{
 				Namespace: "ns",
 				Name:      "my-kit-2",
@@ -163,10 +143,6 @@ func TestLookupKitForIntegration_DiscardKitsWithIncompatibleTraits(t *testing.T)
 		// Should NOT be discarded because it contains a subset of the required traits and
 		// same configuration values
 		&v1.IntegrationKit{
-			TypeMeta: metav1.TypeMeta{
-				APIVersion: v1.SchemeGroupVersion.String(),
-				Kind:       v1.IntegrationKitKind,
-			},
 			ObjectMeta: metav1.ObjectMeta{
 				Namespace: "ns",
 				Name:      "my-kit-3",
@@ -197,10 +173,6 @@ func TestLookupKitForIntegration_DiscardKitsWithIncompatibleTraits(t *testing.T)
 	require.NoError(t, err)
 
 	kits, err := lookupKitsForIntegration(context.TODO(), c, &v1.Integration{
-		TypeMeta: metav1.TypeMeta{
-			APIVersion: v1.SchemeGroupVersion.String(),
-			Kind:       v1.IntegrationKind,
-		},
 		ObjectMeta: metav1.ObjectMeta{
 			Namespace: "ns",
 			Name:      "my-integration",
@@ -231,10 +203,6 @@ func TestLookupKitForIntegration_DiscardKitsWithIncompatibleTraits(t *testing.T)
 
 func TestHasMatchingTraits_KitNoTraitShouldNotBePicked(t *testing.T) {
 	integration := &v1.Integration{
-		TypeMeta: metav1.TypeMeta{
-			APIVersion: v1.SchemeGroupVersion.String(),
-			Kind:       v1.IntegrationKind,
-		},
 		ObjectMeta: metav1.ObjectMeta{
 			Namespace: "ns",
 			Name:      "my-integration",
@@ -249,10 +217,6 @@ func TestHasMatchingTraits_KitNoTraitShouldNotBePicked(t *testing.T) {
 	}
 
 	kit := &v1.IntegrationKit{
-		TypeMeta: metav1.TypeMeta{
-			APIVersion: v1.SchemeGroupVersion.String(),
-			Kind:       v1.IntegrationKitKind,
-		},
 		ObjectMeta: metav1.ObjectMeta{
 			Namespace: "ns",
 			Name:      "my-kit",
@@ -266,10 +230,6 @@ func TestHasMatchingTraits_KitNoTraitShouldNotBePicked(t *testing.T) {
 
 func TestHasMatchingTraits_KitSameTraitShouldBePicked(t *testing.T) {
 	integration := &v1.Integration{
-		TypeMeta: metav1.TypeMeta{
-			APIVersion: v1.SchemeGroupVersion.String(),
-			Kind:       v1.IntegrationKind,
-		},
 		ObjectMeta: metav1.ObjectMeta{
 			Namespace: "ns",
 			Name:      "my-integration",
@@ -287,10 +247,6 @@ func TestHasMatchingTraits_KitSameTraitShouldBePicked(t *testing.T) {
 	}
 
 	kit := &v1.IntegrationKit{
-		TypeMeta: metav1.TypeMeta{
-			APIVersion: v1.SchemeGroupVersion.String(),
-			Kind:       v1.IntegrationKitKind,
-		},
 		ObjectMeta: metav1.ObjectMeta{
 			Namespace: "ns",
 			Name:      "my-kit",

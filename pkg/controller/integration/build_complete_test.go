@@ -31,10 +31,6 @@ import (
 
 func TestIntegrationBuildCompleteToDeployDrift(t *testing.T) {
 	it := &v1.Integration{
-		TypeMeta: metav1.TypeMeta{
-			APIVersion: v1.SchemeGroupVersion.String(),
-			Kind:       v1.IntegrationKind,
-		},
 		ObjectMeta: metav1.ObjectMeta{
 			Namespace: "ns",
 			Name:      "my-it",
@@ -59,10 +55,6 @@ func TestIntegrationBuildCompleteToDeployDrift(t *testing.T) {
 
 func TestIntegrationBuildCompleteDontDeploy(t *testing.T) {
 	it := &v1.Integration{
-		TypeMeta: metav1.TypeMeta{
-			APIVersion: v1.SchemeGroupVersion.String(),
-			Kind:       v1.IntegrationKind,
-		},
 		ObjectMeta: metav1.ObjectMeta{
 			Namespace: "ns",
 			Name:      "my-it",

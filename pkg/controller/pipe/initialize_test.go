@@ -23,7 +23,6 @@ import (
 	"testing"
 
 	corev1 "k8s.io/api/core/v1"
-	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/utils/ptr"
 
 	v1 "github.com/apache/camel-k/v2/pkg/apis/camel/v1"
@@ -38,16 +37,8 @@ import (
 )
 
 func TestNewPipeError(t *testing.T) {
-	pipe := &v1.Pipe{
-		TypeMeta: metav1.TypeMeta{
-			APIVersion: v1.SchemeGroupVersion.String(),
-			Kind:       v1.PipeKind,
-		},
-		ObjectMeta: metav1.ObjectMeta{
-			Namespace: "ns",
-			Name:      "my-pipe",
-		},
-	}
+	p := v1.NewPipe("ns", "my-pipe")
+	pipe := &p
 	c, err := internal.NewFakeClient(pipe)
 	require.NoError(t, err)
 
@@ -68,24 +59,16 @@ func TestNewPipeError(t *testing.T) {
 }
 
 func TestNewPipeCamelURIBinding(t *testing.T) {
-	pipe := &v1.Pipe{
-		TypeMeta: metav1.TypeMeta{
-			APIVersion: v1.SchemeGroupVersion.String(),
-			Kind:       v1.PipeKind,
+	p := v1.NewPipe("ns", "my-pipe")
+	p.Spec = v1.PipeSpec{
+		Source: v1.Endpoint{
+			URI: ptr.To("timer:tick"),
 		},
-		ObjectMeta: metav1.ObjectMeta{
-			Namespace: "ns",
-			Name:      "my-pipe",
-		},
-		Spec: v1.PipeSpec{
-			Source: v1.Endpoint{
-				URI: ptr.To("timer:tick"),
-			},
-			Sink: v1.Endpoint{
-				URI: ptr.To("log:info"),
-			},
+		Sink: v1.Endpoint{
+			URI: ptr.To("log:info"),
 		},
 	}
+	pipe := &p
 	c, err := internal.NewFakeClient(pipe)
 	require.NoError(t, err)
 
@@ -159,35 +142,27 @@ func TestNewPipe(t *testing.T) {
 			},
 		},
 	}
-	pipe := &v1.Pipe{
-		TypeMeta: metav1.TypeMeta{
-			APIVersion: v1.SchemeGroupVersion.String(),
-			Kind:       v1.PipeKind,
-		},
-		ObjectMeta: metav1.ObjectMeta{
-			Namespace: "ns",
-			Name:      "my-pipe",
-		},
-		Spec: v1.PipeSpec{
-			Source: v1.Endpoint{
-				Ref: &corev1.ObjectReference{
-					APIVersion: v1.SchemeGroupVersion.String(),
-					Kind:       v1.KameletKind,
-					Namespace:  "ns",
-					Name:       "my-source",
-				},
+	p := v1.NewPipe("ns", "my-pipe")
+	p.Spec = v1.PipeSpec{
+		Source: v1.Endpoint{
+			Ref: &corev1.ObjectReference{
+				APIVersion: v1.SchemeGroupVersion.String(),
+				Kind:       v1.KameletKind,
+				Namespace:  "ns",
+				Name:       "my-source",
 			},
-			Sink: v1.Endpoint{
-				Ref: &corev1.ObjectReference{
-					APIVersion: v1.SchemeGroupVersion.String(),
-					Kind:       v1.KameletKind,
-					Namespace:  "ns",
-					Name:       "my-sink",
-				},
-			},
-			Dependencies: []string{"camel:management", "mvn:org.acme:jdbc-driver:1.0.0"},
 		},
+		Sink: v1.Endpoint{
+			Ref: &corev1.ObjectReference{
+				APIVersion: v1.SchemeGroupVersion.String(),
+				Kind:       v1.KameletKind,
+				Namespace:  "ns",
+				Name:       "my-sink",
+			},
+		},
+		Dependencies: []string{"camel:management", "mvn:org.acme:jdbc-driver:1.0.0"},
 	}
+	pipe := &p
 	c, err := internal.NewFakeClient(pipe, &source, &sink)
 	require.NoError(t, err)
 
@@ -228,29 +203,21 @@ func templateOrFail(template map[string]interface{}) *v1.Template {
 }
 
 func TestNewPipeUnsupportedRef(t *testing.T) {
-	pipe := &v1.Pipe{
-		TypeMeta: metav1.TypeMeta{
-			APIVersion: v1.SchemeGroupVersion.String(),
-			Kind:       v1.PipeKind,
+	p := v1.NewPipe("ns", "my-pipe")
+	p.Spec = v1.PipeSpec{
+		Source: v1.Endpoint{
+			URI: ptr.To("timer:tick"),
 		},
-		ObjectMeta: metav1.ObjectMeta{
-			Namespace: "ns",
-			Name:      "my-pipe",
-		},
-		Spec: v1.PipeSpec{
-			Source: v1.Endpoint{
-				URI: ptr.To("timer:tick"),
-			},
-			Sink: v1.Endpoint{
-				Ref: &corev1.ObjectReference{
-					APIVersion: "my-api-version",
-					Kind:       "my-kind",
-					Namespace:  "ns",
-					Name:       "my-kind-name",
-				},
+		Sink: v1.Endpoint{
+			Ref: &corev1.ObjectReference{
+				APIVersion: "my-api-version",
+				Kind:       "my-kind",
+				Namespace:  "ns",
+				Name:       "my-kind-name",
 			},
 		},
 	}
+	pipe := &p
 	c, err := internal.NewFakeClient(pipe)
 	require.NoError(t, err)
 
@@ -273,31 +240,23 @@ func TestNewPipeUnsupportedRef(t *testing.T) {
 }
 
 func TestNewPipeStrimziKafkaTopicBinding(t *testing.T) {
-	pipe := &v1.Pipe{
-		TypeMeta: metav1.TypeMeta{
-			APIVersion: v1.SchemeGroupVersion.String(),
-			Kind:       v1.PipeKind,
-		},
-		ObjectMeta: metav1.ObjectMeta{
-			Namespace: "ns",
-			Name:      "my-pipe",
-		},
-		Spec: v1.PipeSpec{
-			Sink: v1.Endpoint{
-				Ref: &corev1.ObjectReference{
-					Kind:       "KafkaTopic",
-					Name:       "mytopic",
-					APIVersion: "kafka.strimzi.io/v1beta2",
-				},
-				Properties: asEndpointProperties(map[string]string{
-					"brokers": "my-cluster-kafka-bootstrap:9092",
-				}),
+	p := v1.NewPipe("ns", "my-pipe")
+	p.Spec = v1.PipeSpec{
+		Sink: v1.Endpoint{
+			Ref: &corev1.ObjectReference{
+				Kind:       "KafkaTopic",
+				Name:       "mytopic",
+				APIVersion: "kafka.strimzi.io/v1beta2",
 			},
-			Source: v1.Endpoint{
-				URI: ptr.To("direct:something"),
-			},
+			Properties: asEndpointProperties(map[string]string{
+				"brokers": "my-cluster-kafka-bootstrap:9092",
+			}),
+		},
+		Source: v1.Endpoint{
+			URI: ptr.To("direct:something"),
 		},
 	}
+	pipe := &p
 	c, err := internal.NewFakeClient(pipe)
 	require.NoError(t, err)
 
@@ -324,32 +283,24 @@ func TestNewPipeStrimziKafkaTopicBinding(t *testing.T) {
 }
 
 func TestNewPipeStrimziKafkaBinding(t *testing.T) {
-	pipe := &v1.Pipe{
-		TypeMeta: metav1.TypeMeta{
-			APIVersion: v1.SchemeGroupVersion.String(),
-			Kind:       v1.PipeKind,
-		},
-		ObjectMeta: metav1.ObjectMeta{
-			Namespace: "ns",
-			Name:      "my-pipe",
-		},
-		Spec: v1.PipeSpec{
-			Sink: v1.Endpoint{
-				Ref: &corev1.ObjectReference{
-					Kind:       "Kafka",
-					Name:       "my-kafka",
-					APIVersion: "kafka.strimzi.io/v1beta2",
-				},
-				Properties: asEndpointProperties(map[string]string{
-					"topic":   "mytopic",
-					"brokers": "my-cluster-kafka-bootstrap:9092",
-				}),
+	p := v1.NewPipe("ns", "my-pipe")
+	p.Spec = v1.PipeSpec{
+		Sink: v1.Endpoint{
+			Ref: &corev1.ObjectReference{
+				Kind:       "Kafka",
+				Name:       "my-kafka",
+				APIVersion: "kafka.strimzi.io/v1beta2",
 			},
-			Source: v1.Endpoint{
-				URI: ptr.To("direct:something"),
-			},
+			Properties: asEndpointProperties(map[string]string{
+				"topic":   "mytopic",
+				"brokers": "my-cluster-kafka-bootstrap:9092",
+			}),
+		},
+		Source: v1.Endpoint{
+			URI: ptr.To("direct:something"),
 		},
 	}
+	pipe := &p
 	c, err := internal.NewFakeClient(pipe)
 	require.NoError(t, err)
 
@@ -376,31 +327,23 @@ func TestNewPipeStrimziKafkaBinding(t *testing.T) {
 }
 
 func TestNewPipeArkMQBinding(t *testing.T) {
-	pipe := &v1.Pipe{
-		TypeMeta: metav1.TypeMeta{
-			APIVersion: v1.SchemeGroupVersion.String(),
-			Kind:       v1.PipeKind,
-		},
-		ObjectMeta: metav1.ObjectMeta{
-			Namespace: "ns",
-			Name:      "my-pipe",
-		},
-		Spec: v1.PipeSpec{
-			Sink: v1.Endpoint{
-				Ref: &corev1.ObjectReference{
-					Kind:       "ActiveMQArtemisAddress",
-					Name:       "my-queue",
-					APIVersion: "broker.amq.io/v1beta1",
-				},
-				Properties: asEndpointProperties(map[string]string{
-					"brokerURL": "tcp://my-broker-hdls-svc:61616",
-				}),
+	p := v1.NewPipe("ns", "my-pipe")
+	p.Spec = v1.PipeSpec{
+		Sink: v1.Endpoint{
+			Ref: &corev1.ObjectReference{
+				Kind:       "ActiveMQArtemisAddress",
+				Name:       "my-queue",
+				APIVersion: "broker.amq.io/v1beta1",
 			},
-			Source: v1.Endpoint{
-				URI: ptr.To("direct:something"),
-			},
+			Properties: asEndpointProperties(map[string]string{
+				"brokerURL": "tcp://my-broker-hdls-svc:61616",
+			}),
+		},
+		Source: v1.Endpoint{
+			URI: ptr.To("direct:something"),
 		},
 	}
+	pipe := &p
 	c, err := internal.NewFakeClient(pipe)
 	require.NoError(t, err)
 
@@ -429,31 +372,23 @@ func TestNewPipeArkMQBinding(t *testing.T) {
 }
 
 func TestNewPipeArkMQSourceBinding(t *testing.T) {
-	pipe := &v1.Pipe{
-		TypeMeta: metav1.TypeMeta{
-			APIVersion: v1.SchemeGroupVersion.String(),
-			Kind:       v1.PipeKind,
-		},
-		ObjectMeta: metav1.ObjectMeta{
-			Namespace: "ns",
-			Name:      "my-pipe-source",
-		},
-		Spec: v1.PipeSpec{
-			Source: v1.Endpoint{
-				Ref: &corev1.ObjectReference{
-					Kind:       "ActiveMQArtemisAddress",
-					Name:       "my-queue",
-					APIVersion: "broker.amq.io/v1beta1",
-				},
-				Properties: asEndpointProperties(map[string]string{
-					"brokerURL": "tcp://my-broker-hdls-svc:61616",
-				}),
+	p := v1.NewPipe("ns", "my-pipe-source")
+	p.Spec = v1.PipeSpec{
+		Source: v1.Endpoint{
+			Ref: &corev1.ObjectReference{
+				Kind:       "ActiveMQArtemisAddress",
+				Name:       "my-queue",
+				APIVersion: "broker.amq.io/v1beta1",
 			},
-			Sink: v1.Endpoint{
-				URI: ptr.To("log:info"),
-			},
+			Properties: asEndpointProperties(map[string]string{
+				"brokerURL": "tcp://my-broker-hdls-svc:61616",
+			}),
+		},
+		Sink: v1.Endpoint{
+			URI: ptr.To("log:info"),
 		},
 	}
+	pipe := &p
 	c, err := internal.NewFakeClient(pipe)
 	require.NoError(t, err)
 
@@ -482,32 +417,24 @@ func TestNewPipeArkMQSourceBinding(t *testing.T) {
 }
 
 func TestNewPipeArkMQBrokerBinding(t *testing.T) {
-	pipe := &v1.Pipe{
-		TypeMeta: metav1.TypeMeta{
-			APIVersion: v1.SchemeGroupVersion.String(),
-			Kind:       v1.PipeKind,
-		},
-		ObjectMeta: metav1.ObjectMeta{
-			Namespace: "ns",
-			Name:      "my-pipe-broker",
-		},
-		Spec: v1.PipeSpec{
-			Sink: v1.Endpoint{
-				Ref: &corev1.ObjectReference{
-					Kind:       "ActiveMQArtemis",
-					Name:       "my-broker",
-					APIVersion: "broker.amq.io/v1beta1",
-				},
-				Properties: asEndpointProperties(map[string]string{
-					"destination": "my-orders",
-					"brokerURL":   "tcp://my-broker-hdls-svc:61616",
-				}),
+	p := v1.NewPipe("ns", "my-pipe-broker")
+	p.Spec = v1.PipeSpec{
+		Sink: v1.Endpoint{
+			Ref: &corev1.ObjectReference{
+				Kind:       "ActiveMQArtemis",
+				Name:       "my-broker",
+				APIVersion: "broker.amq.io/v1beta1",
 			},
-			Source: v1.Endpoint{
-				URI: ptr.To("direct:something"),
-			},
+			Properties: asEndpointProperties(map[string]string{
+				"destination": "my-orders",
+				"brokerURL":   "tcp://my-broker-hdls-svc:61616",
+			}),
+		},
+		Source: v1.Endpoint{
+			URI: ptr.To("direct:something"),
 		},
 	}
+	pipe := &p
 	c, err := internal.NewFakeClient(pipe)
 	require.NoError(t, err)
 

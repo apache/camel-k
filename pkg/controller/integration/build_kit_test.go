@@ -36,10 +36,6 @@ import (
 
 func TestCamelBuildKitDigestChanged(t *testing.T) {
 	it := &v1.Integration{
-		TypeMeta: metav1.TypeMeta{
-			APIVersion: v1.SchemeGroupVersion.String(),
-			Kind:       v1.IntegrationKind,
-		},
 		ObjectMeta: metav1.ObjectMeta{
 			Namespace: "ns",
 			Name:      "my-it",
@@ -67,10 +63,6 @@ func TestCamelBuildKitDigestChanged(t *testing.T) {
 
 func TestCamelBuildKitKitSetOnIntegration(t *testing.T) {
 	ik := &v1.IntegrationKit{
-		TypeMeta: metav1.TypeMeta{
-			APIVersion: v1.SchemeGroupVersion.String(),
-			Kind:       v1.IntegrationKitKind,
-		},
 		ObjectMeta: metav1.ObjectMeta{
 			Namespace: "ns",
 			Name:      "my-ik",
@@ -83,10 +75,6 @@ func TestCamelBuildKitKitSetOnIntegration(t *testing.T) {
 		},
 	}
 	it := &v1.Integration{
-		TypeMeta: metav1.TypeMeta{
-			APIVersion: v1.SchemeGroupVersion.String(),
-			Kind:       v1.IntegrationKind,
-		},
 		ObjectMeta: metav1.ObjectMeta{
 			Namespace: "ns",
 			Name:      "my-it",
@@ -156,10 +144,6 @@ func TestCamelBuildKitKitSetOnIntegration(t *testing.T) {
 
 func TestCamelBuildKitKitLookupExistingKit(t *testing.T) {
 	catalog := &v1.CamelCatalog{
-		TypeMeta: metav1.TypeMeta{
-			APIVersion: v1.SchemeGroupVersion.String(),
-			Kind:       v1.CamelCatalogKind,
-		},
 		ObjectMeta: metav1.ObjectMeta{
 			Namespace: "ns",
 			Name:      "camel-k-catalog",
@@ -172,10 +156,6 @@ func TestCamelBuildKitKitLookupExistingKit(t *testing.T) {
 		},
 	}
 	ik := &v1.IntegrationKit{
-		TypeMeta: metav1.TypeMeta{
-			APIVersion: v1.SchemeGroupVersion.String(),
-			Kind:       v1.IntegrationKitKind,
-		},
 		ObjectMeta: metav1.ObjectMeta{
 			Namespace: "ns",
 			Name:      "my-ik",
@@ -192,10 +172,6 @@ func TestCamelBuildKitKitLookupExistingKit(t *testing.T) {
 		},
 	}
 	it := &v1.Integration{
-		TypeMeta: metav1.TypeMeta{
-			APIVersion: v1.SchemeGroupVersion.String(),
-			Kind:       v1.IntegrationKind,
-		},
 		ObjectMeta: metav1.ObjectMeta{
 			Namespace: "ns",
 			Name:      "my-it",
@@ -251,10 +227,6 @@ func TestCamelBuildKitKitLookupExistingKit(t *testing.T) {
 
 func TestCamelBuildKitKitLookupNoMatchingKits(t *testing.T) {
 	catalog := &v1.CamelCatalog{
-		TypeMeta: metav1.TypeMeta{
-			APIVersion: v1.SchemeGroupVersion.String(),
-			Kind:       v1.CamelCatalogKind,
-		},
 		ObjectMeta: metav1.ObjectMeta{
 			Namespace: "ns",
 			Name:      "camel-k-catalog",
@@ -267,10 +239,6 @@ func TestCamelBuildKitKitLookupNoMatchingKits(t *testing.T) {
 		},
 	}
 	ik := &v1.IntegrationKit{
-		TypeMeta: metav1.TypeMeta{
-			APIVersion: v1.SchemeGroupVersion.String(),
-			Kind:       v1.IntegrationKitKind,
-		},
 		ObjectMeta: metav1.ObjectMeta{
 			Namespace: "ns",
 			Name:      "my-ik",
@@ -287,10 +255,6 @@ func TestCamelBuildKitKitLookupNoMatchingKits(t *testing.T) {
 		},
 	}
 	it := &v1.Integration{
-		TypeMeta: metav1.TypeMeta{
-			APIVersion: v1.SchemeGroupVersion.String(),
-			Kind:       v1.IntegrationKind,
-		},
 		ObjectMeta: metav1.ObjectMeta{
 			Namespace: "ns",
 			Name:      "my-it",
