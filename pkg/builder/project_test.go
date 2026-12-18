@@ -194,10 +194,6 @@ func TestMavenSettingsFromConfigMap(t *testing.T) {
 
 	c, err := internal.NewFakeClient(
 		&corev1.ConfigMap{
-			TypeMeta: metav1.TypeMeta{
-				APIVersion: "v1",
-				Kind:       "ConfigMap",
-			},
 			ObjectMeta: metav1.ObjectMeta{
 				Namespace: "ns",
 				Name:      "maven-settings",
@@ -243,10 +239,6 @@ func TestMavenSettingsWithSettingsSecurityFromConfigMap(t *testing.T) {
 
 	c, err := internal.NewFakeClient(
 		&corev1.ConfigMap{
-			TypeMeta: metav1.TypeMeta{
-				APIVersion: "v1",
-				Kind:       "ConfigMap",
-			},
 			ObjectMeta: metav1.ObjectMeta{
 				Namespace: "ns",
 				Name:      "maven-settings",
@@ -256,10 +248,6 @@ func TestMavenSettingsWithSettingsSecurityFromConfigMap(t *testing.T) {
 			},
 		},
 		&corev1.ConfigMap{
-			TypeMeta: metav1.TypeMeta{
-				APIVersion: "v1",
-				Kind:       "ConfigMap",
-			},
 			ObjectMeta: metav1.ObjectMeta{
 				Namespace: "ns",
 				Name:      "maven-settings-security",
@@ -314,10 +302,6 @@ func TestMavenSettingsFromSecret(t *testing.T) {
 
 	c, err := internal.NewFakeClient(
 		&corev1.Secret{
-			TypeMeta: metav1.TypeMeta{
-				APIVersion: "v1",
-				Kind:       "Secret",
-			},
 			ObjectMeta: metav1.ObjectMeta{
 				Namespace: "ns",
 				Name:      "maven-settings",
@@ -363,10 +347,6 @@ func TestMavenSettingsWithSettingsSecurityFromSecret(t *testing.T) {
 
 	c, err := internal.NewFakeClient(
 		&corev1.Secret{
-			TypeMeta: metav1.TypeMeta{
-				APIVersion: "v1",
-				Kind:       "Secret",
-			},
 			ObjectMeta: metav1.ObjectMeta{
 				Namespace: "ns",
 				Name:      "maven-settings",
@@ -376,10 +356,6 @@ func TestMavenSettingsWithSettingsSecurityFromSecret(t *testing.T) {
 			},
 		},
 		&corev1.Secret{
-			TypeMeta: metav1.TypeMeta{
-				APIVersion: "v1",
-				Kind:       "Secret",
-			},
 			ObjectMeta: metav1.ObjectMeta{
 				Namespace: "ns",
 				Name:      "maven-settings-security",

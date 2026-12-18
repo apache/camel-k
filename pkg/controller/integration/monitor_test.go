@@ -43,10 +43,6 @@ import (
 func TestGetIntegrationSecretAndConfigmapResourceVersions(t *testing.T) {
 	cm := newConfigMap("default", "cm-test", "test.txt", "test.txt", "xyz", nil)
 	sec := &corev1.Secret{
-		TypeMeta: metav1.TypeMeta{
-			Kind:       "Secret",
-			APIVersion: "v1",
-		},
 		ObjectMeta: metav1.ObjectMeta{
 			Name:      "sec-test",
 			Namespace: "default",
@@ -60,10 +56,6 @@ func TestGetIntegrationSecretAndConfigmapResourceVersions(t *testing.T) {
 		ObjectMeta: metav1.ObjectMeta{
 			Name:      "my-it",
 			Namespace: "default",
-		},
-		TypeMeta: metav1.TypeMeta{
-			APIVersion: v1.SchemeGroupVersion.String(),
-			Kind:       v1.IntegrationKind,
 		},
 		Spec: v1.IntegrationSpec{
 			Traits: v1.Traits{
@@ -140,10 +132,6 @@ func TestMonitorFailureIntegration(t *testing.T) {
 
 func nominalEnvironment() (client.Client, *v1.Integration, error) {
 	catalog := &v1.CamelCatalog{
-		TypeMeta: metav1.TypeMeta{
-			APIVersion: v1.SchemeGroupVersion.String(),
-			Kind:       v1.CamelCatalogKind,
-		},
 		ObjectMeta: metav1.ObjectMeta{
 			Namespace: "ns",
 			Name:      "camel-k-catalog",
@@ -156,10 +144,6 @@ func nominalEnvironment() (client.Client, *v1.Integration, error) {
 		},
 	}
 	kit := &v1.IntegrationKit{
-		TypeMeta: metav1.TypeMeta{
-			APIVersion: v1.SchemeGroupVersion.String(),
-			Kind:       v1.IntegrationKitKind,
-		},
 		ObjectMeta: metav1.ObjectMeta{
 			Namespace: "ns",
 			Name:      "my-kit",
@@ -169,10 +153,6 @@ func nominalEnvironment() (client.Client, *v1.Integration, error) {
 		},
 	}
 	it := &v1.Integration{
-		TypeMeta: metav1.TypeMeta{
-			APIVersion: v1.SchemeGroupVersion.String(),
-			Kind:       v1.IntegrationKind,
-		},
 		ObjectMeta: metav1.ObjectMeta{
 			Namespace: "ns",
 			Name:      "my-it",
@@ -201,10 +181,6 @@ func nominalEnvironment() (client.Client, *v1.Integration, error) {
 	hash, _ := digest.ComputeForIntegration(it, nil, nil)
 	it.Status.Digest = hash
 	pod := &corev1.Pod{
-		TypeMeta: metav1.TypeMeta{
-			APIVersion: appsv1.SchemeGroupVersion.String(),
-			Kind:       "Pod",
-		},
 		ObjectMeta: metav1.ObjectMeta{
 			Namespace: "ns",
 			Name:      "my-pod",
@@ -231,10 +207,6 @@ func nominalEnvironment() (client.Client, *v1.Integration, error) {
 		},
 	}
 	deployment := &appsv1.Deployment{
-		TypeMeta: metav1.TypeMeta{
-			APIVersion: appsv1.SchemeGroupVersion.String(),
-			Kind:       "Deployment",
-		},
 		ObjectMeta: metav1.ObjectMeta{
 			Namespace: "ns",
 			Name:      "my-it",
@@ -257,10 +229,6 @@ func newConfigMap(namespace, cmName, originalFilename string, generatedKey strin
 	textData string, binaryData []byte) *corev1.ConfigMap {
 	immutable := true
 	cm := corev1.ConfigMap{
-		TypeMeta: metav1.TypeMeta{
-			Kind:       "ConfigMap",
-			APIVersion: "v1",
-		},
 		ObjectMeta: metav1.ObjectMeta{
 			Name:      cmName,
 			Namespace: namespace,

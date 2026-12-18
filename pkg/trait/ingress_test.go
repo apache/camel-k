@@ -466,10 +466,6 @@ func createNominalIngressTest() (*ingressTrait, *Environment) {
 		},
 		Resources: kubernetes.NewCollection(
 			&corev1.Service{
-				TypeMeta: metav1.TypeMeta{
-					Kind:       "Service",
-					APIVersion: "v1",
-				},
 				ObjectMeta: metav1.ObjectMeta{
 					Name:      "service-name",
 					Namespace: "namespace",

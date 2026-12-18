@@ -230,10 +230,6 @@ func TestMountVolumesIntegrationPhaseInitialization(t *testing.T) {
 func getNominalEnv(t *testing.T, traitCatalog *Catalog) *Environment {
 	t.Helper()
 	pvc := corev1.PersistentVolumeClaim{
-		TypeMeta: metav1.TypeMeta{
-			Kind:       "PersistentVolumeClaim",
-			APIVersion: corev1.SchemeGroupVersion.String(),
-		},
 		ObjectMeta: metav1.ObjectMeta{
 			Namespace: "default",
 			Name:      "my-pvc",
@@ -326,10 +322,6 @@ func TestMountVolumesCreateDefaultStorageClass(t *testing.T) {
 	traitCatalog := NewCatalog(nil)
 	e := getNominalEnv(t, traitCatalog)
 	sc := storagev1.StorageClass{
-		TypeMeta: metav1.TypeMeta{
-			Kind:       "StorageClass",
-			APIVersion: storagev1.SchemeGroupVersion.String(),
-		},
 		ObjectMeta: metav1.ObjectMeta{
 			Namespace: "default",
 			Name:      "default-sc",
@@ -355,10 +347,6 @@ func TestMountVolumesCreateUserStorageClass(t *testing.T) {
 	traitCatalog := NewCatalog(nil)
 	e := getNominalEnv(t, traitCatalog)
 	sc := storagev1.StorageClass{
-		TypeMeta: metav1.TypeMeta{
-			Kind:       "StorageClass",
-			APIVersion: storagev1.SchemeGroupVersion.String(),
-		},
 		ObjectMeta: metav1.ObjectMeta{
 			Namespace: "default",
 			Name:      "my-sc",

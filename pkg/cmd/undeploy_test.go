@@ -25,12 +25,12 @@ import (
 	"github.com/spf13/cobra"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
-	"k8s.io/apimachinery/pkg/runtime"
+	ctrl "sigs.k8s.io/controller-runtime/pkg/client"
 )
 
 const cmdUndeploy = "undeploy"
 
-func initializeUndeployCmdOptions(t *testing.T, initObjs ...runtime.Object) (*cobra.Command, *undeployCmdOptions) {
+func initializeUndeployCmdOptions(t *testing.T, initObjs ...ctrl.Object) (*cobra.Command, *undeployCmdOptions) {
 	t.Helper()
 	fakeClient, err := internal.NewFakeClient(initObjs...)
 	require.NoError(t, err)

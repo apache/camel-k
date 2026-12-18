@@ -50,11 +50,14 @@ import (
 	"sigs.k8s.io/controller-runtime/pkg/client/interceptor"
 )
 
-// NewFakeClient ---.
-func NewFakeClient(initObjs ...runtime.Object) (client.Client, error) {
-	scheme := clientscheme.Scheme
+// NewFakeClient creates a fake Kubernetes client for unit tests.
+func NewFakeClient(initObjs ...controller.Object) (client.Client, error) {
+	scheme := runtime.NewScheme()
 
 	// Setup Scheme for all resources
+	if err := clientscheme.AddToScheme(scheme); err != nil {
+		return nil, err
+	}
 	if err := apis.AddToScheme(scheme); err != nil {
 		return nil, err
 	}
@@ -71,7 +74,7 @@ func NewFakeClient(initObjs ...runtime.Object) (client.Client, error) {
 				return []string{string(pod.Status.Phase)}
 			},
 		).
-		WithRuntimeObjects(initObjs...).
+		WithObjects(initObjs...).
 		WithStatusSubresource(&v1.IntegrationKit{}).
 		Build()
 
@@ -123,6 +126,7 @@ func NewFakeClient(initObjs ...runtime.Object) (client.Client, error) {
 	return &FakeClient{
 		Client:                c,
 		Interface:             clientset,
+		scheme:                scheme,
 		camel:                 camelClientset,
 		scales:                &fakescaleclient,
 		enabledKnativeServing: true,
@@ -130,7 +134,7 @@ func NewFakeClient(initObjs ...runtime.Object) (client.Client, error) {
 	}, nil
 }
 
-func filterObjects(scheme *runtime.Scheme, input []runtime.Object, filter func(gvk schema.GroupVersionKind) bool) []runtime.Object {
+func filterObjects(scheme *runtime.Scheme, input []controller.Object, filter func(gvk schema.GroupVersionKind) bool) []runtime.Object {
 	var res []runtime.Object
 	for _, obj := range input {
 		kinds, _, _ := scheme.ObjectKinds(obj)
@@ -147,6 +151,7 @@ type FakeClient struct {
 	controller.Client
 	kubernetes.Interface
 
+	scheme                *runtime.Scheme
 	camel                 *fakecamelclientset.Clientset
 	scales                *fakescale.FakeScaleClient
 	disabledGroups        []string
@@ -161,17 +166,13 @@ func (c *FakeClient) Intercept(intercept *interceptor.Funcs) {
 	c.Client = interceptor.NewClient(cw, *intercept)
 }
 
-func (c *FakeClient) AddReactor(verb, resource string, reaction testing.ReactionFunc) {
-	c.camel.AddReactor(verb, resource, reaction)
-}
-
 func (c *FakeClient) CamelV1() camelv1.CamelV1Interface {
 	return c.camel.CamelV1()
 }
 
 // GetScheme ---.
 func (c *FakeClient) GetScheme() *runtime.Scheme {
-	return clientscheme.Scheme
+	return c.scheme
 }
 
 func (c *FakeClient) GetConfig() *rest.Config {

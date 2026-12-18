@@ -39,6 +39,7 @@ import (
 	authorizationclientv1 "k8s.io/client-go/kubernetes/typed/authorization/v1"
 	k8stesting "k8s.io/client-go/testing"
 	"k8s.io/utils/ptr"
+	ctrl "sigs.k8s.io/controller-runtime/pkg/client"
 )
 
 type authorizationClient struct {
@@ -584,7 +585,7 @@ func TestKameletConditionTrue(t *testing.T) {
 	assert.Contains(t, kameletsBundle.Data, "timer.kamelet.yaml", "uri: timer:tick")
 }
 
-func createKameletsTestEnvironment(flow string, objects ...runtime.Object) (*kameletsTrait, *Environment) {
+func createKameletsTestEnvironment(flow string, objects ...ctrl.Object) (*kameletsTrait, *Environment) {
 	catalog, _ := camel.DefaultCatalog()
 
 	client, _ := internal.NewFakeClient(objects...)

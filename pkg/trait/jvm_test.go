@@ -609,10 +609,6 @@ func createNominalJvmTest(kitType string) (*jvmTrait, *Environment) {
 			},
 		},
 		IntegrationKit: &v1.IntegrationKit{
-			TypeMeta: metav1.TypeMeta{
-				APIVersion: v1.SchemeGroupVersion.String(),
-				Kind:       v1.IntegrationKitKind,
-			},
 			ObjectMeta: metav1.ObjectMeta{
 				Namespace: "kit-namespace",
 				Name:      "kit-name",
