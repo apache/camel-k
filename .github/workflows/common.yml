@@ -70,14 +70,17 @@ jobs:
     - name: Infra setting
       uses: ./.github/actions/infra-setting
 
+    - name: Install Maven Proxy
+      uses: ./.github/actions/install-maven-proxy
+
     - name: Install operator
       shell: bash
       run: |
-        kubectl create ns camel
         # the extra configuration is required to run the container registry with secret
         kubectl create configmap camel-k-operator-configmap-configuration \
           --from-literal=ENABLE_DEV_REGISTRY_SECRET="true" \
           --from-literal=MAVEN_REPOSITORIES_ALLOWED="https://maven.repository.redhat.com/ga@id=redhat" \
+          --from-literal=MAVEN_SETTINGS="configmap:camel-k-maven-proxy@settings.xml" \
           -n camel
         # make the test aware that each Integration requires a pull secret
         E2E_TEST_REGISTRY_SECRET_COPY=true
