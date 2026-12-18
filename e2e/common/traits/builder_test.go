@@ -117,6 +117,8 @@ func TestBuilderTrait(t *testing.T) {
 		})
 
 		t.Run("Run build resources configuration", func(t *testing.T) {
+			// TODO revert when solving https://github.com/apache/camel-k/issues/7061
+			t.Skip("Temporary skipping due to https://github.com/apache/camel-k/issues/7061")
 			name := RandomizedSuffixName("java-resource-config")
 			g.Expect(KamelRun(t, ctx, ns, "files/Java.java",
 				"--name", name,
