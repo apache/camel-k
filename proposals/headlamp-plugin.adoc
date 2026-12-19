@@ -1,0 +1,345 @@
+---
+title: Headlamp UI plugin for Camel K
+authors:
+  - "@WadekarPrashant"
+reviewers:
+  - "@squakez"
+approvers:
+  - TBD
+creation-date: 2026-12-16
+last-updated: 2026-12-17
+status: provisional
+see-also:
+  - https://github.com/apache/camel-k/issues/7053
+  - v3-architecture.adoc
+replaces: []
+superseded-by: []
+---
+
+[[headlamp-plugin]]
+= Headlamp UI plugin for Camel K
+
+== Summary
+
+This proposal describes a https://github.com/kubernetes-sigs/headlamp[Headlamp] plugin that shows Camel K custom resources, starting with `Integration`, in a way the generic Kubernetes views cannot: the phase and conditions the operator reports, the traits it applied, and the workload and Pods it created.
+
+The work starts as a read-only proof of concept (POC) in a new directory of this repository, covering `Integration` only. Other Camel K resources and write actions are listed for later iterations, and write actions stay gated on the outcome of the link:v3-architecture.adoc[v3 redesign]. The proposal also lists the alternatives considered and records the <<decisions,decisions>> taken with the maintainers.
+
+== Motivation
+
+Camel K users today inspect their resources with `kubectl` and `kamel`. A web UI helps users who do not live in a terminal, and helps everyone when they need to follow a chain of resources (`Pipe` -> `Integration` -> `Deployment` -> `Pod`) or read many conditions at once.
+
+Three facts make Headlamp the natural target for that UI:
+
+* The Kubernetes Dashboard is https://github.com/kubernetes-retired/dashboard[archived and no longer maintained], and its README points users to Headlamp instead.
+* Headlamp is a Kubernetes SIG UI project with a plugin system built for this case. Several operators already ship CRD plugins in the https://github.com/headlamp-k8s/plugins[official plugins repository], including https://github.com/headlamp-k8s/plugins/tree/main/keda[KEDA], https://github.com/headlamp-k8s/plugins/tree/main/strimzi[Strimzi], https://github.com/headlamp-k8s/plugins/tree/main/knative[Knative], https://github.com/headlamp-k8s/plugins/tree/main/flux[Flux] and https://github.com/headlamp-k8s/plugins/tree/main/cert-manager[cert-manager].
+* Headlamp runs both in-cluster and as a desktop app, so a single plugin covers both kinds of users.
+
+== Goals
+
+- Show `Integration` resources in a list and a detail view that expose what the operator reports in `status`.
+- Navigate from an `Integration` to the Kubernetes resources it owns (workload, Pods, Services) and to Pod logs, reusing Headlamp's own views.
+- Work with any user permission level: views degrade when the user cannot read a resource, and the plugin never requires more rights than reading the resources it shows.
+- Read only the `Integration` resource, which exists in both v2 and v3, so the POC does not depend on how the v3 redesign ends.
+- After the POC, iterate towards the other Camel K resources (`Pipe`, `Kamelet`) and ship through the standard Headlamp channels (Artifact Hub and the Plugin Catalog for desktop, a container image for in-cluster).
+
+== Non-Goals
+
+- Creating or editing Camel DSL routes in the UI. That is the job of https://kaoto.io/[Kaoto] and other Camel tooling.
+- Runtime monitoring of routes, exchanges and JVM metrics. Camel K v3 delegates monitoring to the https://camel-tooling.github.io/camel-dashboard/[Camel Dashboard] (see link:v3-architecture.adoc[v3 redesign]).
+- `CamelMonitor` resources. The Camel Monitor operator is shipped separately from Camel K and gets its own Headlamp plugin through a separate initiative.
+- Write actions in the POC.
+- Replacing the `kamel` CLI.
+- Administering the operator itself (install, upgrade, `IntegrationPlatform` editing).
+
+== Background: the Headlamp plugin system
+
+A Headlamp plugin is a TypeScript/React bundle that the Headlamp frontend loads at startup. It is scaffolded and built with the `headlamp-plugin` CLI from the https://www.npmjs.com/package/@kinvolk/headlamp-plugin[`@kinvolk/headlamp-plugin`] npm package (latest release `0.14.0` at the time of writing). The plugin registers its UI through functions exported from https://github.com/kubernetes-sigs/headlamp/blob/1ddbdbae1e23733957fd75a7a9bc2152f2851734/frontend/src/plugin/registry.tsx[`plugin/registry.tsx`]. The ones this design relies on are:
+
+[cols="1,3"]
+|===
+|Function |Use in this plugin
+
+|`registerSidebarEntry`
+|A "Camel K" sidebar group with one entry per resource kind.
+
+|`registerRoute`
+|List and detail pages for each kind.
+
+|`registerDetailsViewSection`
+|Extra sections on Headlamp's own `Deployment`/`Pod` pages that link back to the owning `Integration`.
+
+|`registerResourceTableColumnsProcessor`
+|Optional "Integration" column in Headlamp's own Pod/Deployment tables.
+
+|`registerMapSource`
+|Nodes and edges for Camel K resources in Headlamp's resource map (phase 2).
+
+|`registerKindIcon`
+|An icon for each Camel K kind.
+|===
+
+Custom resources are modelled either by subclassing `KubeObject` with static `apiVersion`, `kind`, `apiName` and `isNamespaced` fields, as the https://github.com/headlamp-k8s/plugins/blob/cf43d8b1c7fcfe03641149483875d1c4871c285b/keda/src/resources/scaledobject.ts[KEDA plugin does], or with the `makeCustomResourceClass` helper from https://github.com/kubernetes-sigs/headlamp/blob/1ddbdbae1e23733957fd75a7a9bc2152f2851734/frontend/src/lib/k8s/crd.ts[`lib/k8s/crd.ts`]. This proposal follows the KEDA pattern, which gives typed getters and the `static useList`/`useGet` hooks of https://github.com/kubernetes-sigs/headlamp/blob/1ddbdbae1e23733957fd75a7a9bc2152f2851734/frontend/src/lib/k8s/KubeObject.ts[`KubeObject`]. The KEDA plugin also shows how to detect whether the CRDs are installed, by requesting the API group through `ApiProxy` (https://github.com/headlamp-k8s/plugins/blob/cf43d8b1c7fcfe03641149483875d1c4871c285b/keda/src/isKedaInstalled.ts[`isKedaInstalled.ts`]).
+
+Without any plugin, Headlamp already lists instances of every CRD and shows the CRD `additionalPrinterColumns` (see https://github.com/kubernetes-sigs/headlamp/blob/1ddbdbae1e23733957fd75a7a9bc2152f2851734/frontend/src/components/crd/CustomResourceList.tsx[`CustomResourceList.tsx`]). That is the baseline the plugin has to improve on; see <<alternatives>>.
+
+== Proposal
+
+=== Resources and views
+
+The plugin talks to the `camel.apache.org/v1` API only. All field names below are taken from link:../pkg/apis/camel/v1[`pkg/apis/camel/v1`].
+
+[cols="1,1,3"]
+|===
+|Resource |Phase |Why
+
+|`Integration`
+|1 (POC)
+|The main user object. Exists in v2 and v3.
+
+|`Pipe`
+|2
+|The other user entry point. Creates an `Integration` of the same name, owned by the `Pipe` (link:../pkg/controller/pipe/integration.go[`pipe/integration.go`]).
+
+|`Kamelet`
+|2
+|Referenced by `Pipe` endpoints; users need to see its properties.
+
+|`IntegrationKit`, `Build`
+|2
+|v2 build chain. Deprecated and ignored by the v3 operator.
+
+|`IntegrationPlatform`, `IntegrationProfile`
+|2
+|Admin configuration, read-only. `IntegrationPlatform` is v2 only.
+
+|`IntegrationBuild`
+|2
+|v3 replacement for `Build`. Not in the API yet; added when it lands.
+|===
+
+=== Integration list view
+
+The columns mirror the `printcolumn` markers on the `Integration` type in link:../pkg/apis/camel/v1/integration_types.go[`integration_types.go`], so the UI matches `kubectl get integrations`:
+
+[cols="1,2"]
+|===
+|Column |Source
+
+|Name, Namespace, Age
+|`metadata`
+
+|Phase
+|`status.phase` (`Initialization`, `Building Kit`, `Build Running`, `Build Complete`, `Deploying`, `Running`, `Error`, ...), shown with a colour by state.
+
+|Ready
+|`status.conditions[type=Ready].status`
+
+|Runtime
+|`status.runtimeProvider` and `status.runtimeVersion`
+
+|Replicas
+|`status.replicas` / `spec.replicas`
+
+|Kit (v2 only)
+|`status.integrationKit.name`, shown as plain text in the POC
+|===
+
+=== Integration detail view
+
+Sections, top to bottom:
+
+. *Overview*: phase, `Ready` condition with its `reason` and `message`, `status.image`, `status.digest`, `status.version` (operator version), `status.platform`, `status.profile`, `spec.serviceAccountName`, and the `status.lastInitTimestamp`, `status.lastBuildTimestamp` and `status.lastDeploymentTimestamp` timestamps. If the `Integration` has an owner reference to a `Pipe`, the name of that `Pipe` (a link once the `Pipe` views exist).
+. *Conditions*: a table of `status.conditions` (`type`, `status`, `reason`, `message`, `lastTransitionTime`). This is where users find why an `Integration` is stuck, for example `DeploymentAvailable`, `KnativeServiceAvailable`, `CronJobAvailable` or `KameletsAvailable`.
+. *Sources*: `spec.sources` (`name`, `language`, and the route `content` shown read-only and collapsed), the number of `spec.flows`, and `spec.git` when the `Integration` is built from a Git project.
+. *Traits*: `spec.traits` (what the user asked for) next to `status.traits` (what the operator applied), as YAML.
+. *Configuration and dependencies*: `spec.configuration`, `spec.dependencies` and `status.dependencies`. Only the references are shown; the plugin never reads the referenced `Secret` or `ConfigMap` content.
+. *Workload*: the `Deployment`, Knative `Service` or `CronJob` created by the operator, found by the `camel.apache.org/integration` label (`IntegrationLabel` in link:../pkg/apis/camel/v1/integration_types_support.go[`integration_types_support.go`]) and the owner reference set by the link:../pkg/trait/owner.go[`owner` trait]. Each item links to Headlamp's own detail page.
+. *Pods and logs*: the Pods selected by `status.selector`, each linking to Headlamp's Pod page, which already has a log viewer. The plugin does not build its own log viewer in phase 1.
+. *Build* (phase 2, v2 only): `status.integrationKit` linked to the `IntegrationKit`, and the `Build` of the same name (the kit controller names the `Build` after the kit, see link:../pkg/controller/integrationkit/build.go[`integrationkit/build.go`]) with `status.phase`, `status.duration` and `status.error`. In v3 this section shows the `IntegrationBuild` list instead.
+
+The `CamelMonitorAvailable` condition appears in the *Conditions* table like any other condition. The plugin does not read `CamelMonitor` resources; that is left to the Camel Monitor plugin (see <<decisions>>).
+
+=== Pipe and Kamelet views (phase 2)
+
+* *Pipe list*: name, `status.phase` (`Creating`, `Ready`, `Build Complete`, `Error`), `Ready` condition, `status.replicas`, and the source and sink, each rendered as `kind/name` from `ref` or as the `uri`.
+* *Pipe detail*: the `spec.source`, `spec.steps` and `spec.sink` endpoints as an ordered list with their `properties`, `spec.errorHandler`, the conditions table, and a link to the generated `Integration`.
+* *Kamelet list*: name, the `camel.apache.org/kamelet.type` label, the `camel.apache.org/provider` annotation, the `camel.apache.org/kamelet.bundled` label and `status.phase`. These are the `Kamelet` printer columns.
+* *Kamelet detail*: the properties from `spec.definition` (title, type, required, default) and `status.properties`, the `spec.dataTypes`, the `spec.versions` keys, and the list of `Pipe` resources in the namespace that reference this `Kamelet`.
+
+=== Integration with Headlamp's own views (phase 2)
+
+* `registerDetailsViewSection` adds a short "Camel K" section to `Deployment`, `CronJob` and `Pod` pages when the resource carries the `camel.apache.org/integration` label, with a link to the `Integration`.
+* `registerResourceTableColumnsProcessor` can add the same label as an "Integration" column to the Pod table. This is optional and off by default, because it changes a core view.
+
+=== Actions
+
+The POC is read-only and adds no action of its own. The detail pages reuse Headlamp's https://github.com/kubernetes-sigs/headlamp/blob/1ddbdbae1e23733957fd75a7a9bc2152f2851734/frontend/src/components/common/Resource/EditButton.tsx[`EditButton`] and https://github.com/kubernetes-sigs/headlamp/blob/1ddbdbae1e23733957fd75a7a9bc2152f2851734/frontend/src/components/common/Resource/DeleteButton.tsx[`DeleteButton`], which are wrapped in https://github.com/kubernetes-sigs/headlamp/blob/1ddbdbae1e23733957fd75a7a9bc2152f2851734/frontend/src/components/common/Resource/AuthVisible.tsx[`AuthVisible`] and so are hidden when a `SelfSubjectAccessReview` says the user lacks the permission.
+
+Candidate actions for after the read-only phases, with the reason they are or are not safe:
+
+[cols="1,1,3"]
+|===
+|Action |Phase |Notes
+
+|Scale
+|later
+|`Integration` and `Pipe` both declare a `scale` subresource on `.spec.replicas`. Headlamp's https://github.com/kubernetes-sigs/headlamp/blob/1ddbdbae1e23733957fd75a7a9bc2152f2851734/frontend/src/components/common/Resource/ScaleButton.tsx[`ScaleButton`] and `KubeObject.scale()` patch the `scale` subresource but only works when the class's API endpoint exposes it, so the plugin has to declare it. For an `Integration` owned by a `Pipe`, the plugin must scale the `Pipe`, because the `Pipe` controller copies `spec.replicas` into the `Integration` it generates.
+
+|Rebuild
+|deferred
+|`kamel rebuild` resets the whole `Integration` status through the status subresource (link:../pkg/cmd/rebuild.go[`rebuild.go`]). That needs `integrations/status` update rights, which normal users should not get, and v3 replaces it with new `IntegrationBuild` objects.
+
+|Deploy / undeploy
+|deferred
+|In v2 these patch `status.phase` (link:../pkg/cmd/deploy.go[`deploy.go`], link:../pkg/cmd/undeploy.go[`undeploy.go`]). v3 redefines them around `spec.build.ref`. Any UI action should wait for the v3 semantics.
+|===
+
+Every action is wrapped in `AuthVisible` and asks for confirmation.
+
+=== RBAC
+
+Headlamp sends API requests with the identity of the user (a token or an OIDC login, see the https://headlamp.dev/docs/latest/installation/in-cluster/[in-cluster docs]). The plugin adds no service account and no operator permissions. The user needs:
+
+[cols="1,2,1"]
+|===
+|API group |Resources |Verbs
+
+|`camel.apache.org`
+|`integrations` (POC), and in phase 2 `pipes`, `kamelets`, `integrationkits`, `builds`, `integrationplatforms`, `integrationprofiles`
+|`get`, `list`, `watch`
+
+|core
+|`pods`, `pods/log`, `services`
+|`get`, `list`, `watch`
+
+|`apps`, `batch`, `serving.knative.dev`
+|`deployments`, `cronjobs`, `services`
+|`get`, `list`, `watch`
+
+|`camel.apache.org` (only if scale is added later)
+|`integrations/scale`, `pipes/scale`
+|`patch`
+|===
+
+Camel K does not ship an aggregated `view` ClusterRole for its resources today. At first, these roles are managed outside the operator: the plugin's installation procedure provides the `ClusterRole` (and an example binding) that cluster admins apply to grant the read rights above. Adding `rbac.authorization.k8s.io/aggregate-to-view` roles to the Camel K install manifests can be reconsidered once the plugin matures.
+
+In line with the link:../docs/threat-model.md[threat model], the plugin never needs to read `Secret` objects, and it shows nothing that `kubectl get` with the same identity would not show.
+
+=== Plugin code layout
+
+The layout follows the KEDA and Strimzi plugins. For the POC it only contains the `Integration` views:
+
+----
+headlamp-plugin/                  # plugin root, a new directory in this repository
+├── package.json                  # scripts: build, start, lint, tsc, test, package, storybook
+├── README.md                     # install steps, including the read-only ClusterRole
+├── rbac/                         # ClusterRole and example binding applied at install time
+├── locales/en/translation.json
+└── src/
+    ├── index.tsx                 # sidebar entries and routes
+    ├── isCamelKInstalled.ts      # ApiProxy request to /apis/camel.apache.org/v1
+    ├── resources/
+    │   └── integration.ts        # KubeObject subclass
+    └── components/
+        ├── integration/{List,Detail}.tsx
+        └── common/               # phase chip, conditions table
+----
+
+Later phases add `pipe.ts` and `kamelet.ts` resources with their views, a `mapView.tsx` map source, and an `artifacthub-pkg.yml` for releases.
+
+The `package.json` scripts map to the `headlamp-plugin` CLI, as in the https://github.com/headlamp-k8s/plugins/blob/cf43d8b1c7fcfe03641149483875d1c4871c285b/keda/package.json[KEDA `package.json`].
+
+=== Where the plugin lives
+
+The plugin lives in a new directory of `apache/camel-k`, starting as a POC to iterate on (see <<decisions>>). The options that were compared:
+
+[cols="1,2,2"]
+|===
+|Option |Pros |Cons
+
+|A directory in `apache/camel-k` (for example `headlamp-plugin/`)
+|Next to the API types, so a CRD change and its UI change can land in one PR.
+|Adds a Node.js toolchain, `npm` dependencies and their CVE scanning to a Go repository. Couples the plugin release to the operator release.
+
+|A new `apache/camel-k-headlamp-plugin` repository
+|Apache governance and branding. Own release cadence.
+|Needs a repository request to ASF Infra. Each Artifact Hub release is an ASF release and follows the https://www.apache.org/legal/release-policy.html[release policy] (source release and vote). Needs committers who review TypeScript.
+
+|A `camel-k` directory in `headlamp-k8s/plugins`
+|Same place and CI as the KEDA, Strimzi and Knative plugins. Headlamp maintainers review it. The Plugin Catalog shows only official or verified plugins by default (https://github.com/headlamp-k8s/plugins/tree/main/plugin-catalog#readme[Plugin Catalog README]), which this repository provides.
+|Not an Apache artifact. Camel K maintainers are not the gatekeepers, so API changes must be followed up there.
+|===
+
+Keeping the POC next to the API types lets a CRD change and its UI change land together while the design settles. Where a released plugin should finally live can be revisited once the POC has shown what the plugin needs.
+
+=== Packaging and release
+
+The POC is not released. When it is ready for users, the release follows Headlamp's https://github.com/kubernetes-sigs/headlamp/blob/1ddbdbae1e23733957fd75a7a9bc2152f2851734/docs/development/plugins/publishing.md[publishing guide]:
+
+* `npm run build` and `npm run package` produce a tarball and its checksum, attached to a GitHub release. Headlamp only downloads plugins from GitHub, GitLab or Bitbucket.
+* An `artifacthub-pkg.yml` per version carries the `headlamp/plugin/archive-url`, `archive-checksum`, `version-compat` and `distro-compat` annotations, as in the https://github.com/headlamp-k8s/plugins/blob/cf43d8b1c7fcfe03641149483875d1c4871c285b/keda/0.1.2/artifacthub-pkg.yml[KEDA package file]. `distro-compat` should list `in-cluster`, `web`, `desktop` and `docker-desktop`.
+* For in-cluster Headlamp, the plugin is also published as a small container image that an `initContainer` copies into the `-plugins-dir` (see https://github.com/kubernetes-sigs/headlamp/blob/1ddbdbae1e23733957fd75a7a9bc2152f2851734/docs/development/plugins/building.md[building plugins]), or installed through the Helm chart's `pluginsManager` (https://github.com/kubernetes-sigs/headlamp/blob/1ddbdbae1e23733957fd75a7a9bc2152f2851734/charts/headlamp/values.yaml[`values.yaml`]).
+
+=== Compatibility
+
+* *Headlamp*: set `headlamp/plugin/version-compat` to the oldest Headlamp release that has every registry function the plugin uses, checked against the Headlamp changelog. For reference, the KEDA plugin declares `>=0.22`.
+* *Camel K*: the POC only reads `integrations` in `camel.apache.org/v1`, which exists in both v2 and v3. Unknown phases and condition types are shown as plain text, so a newer operator does not break the UI. Later phases decide what to show from API discovery, not from the operator version: they list the resources of the group and only register views for kinds that exist (`builds` and `integrationkits` on v2, `integrationbuilds` on v3).
+
+=== Testing
+
+* Unit tests with `headlamp-plugin test` for the `Integration` resource class and helpers (phase colour, conditions table).
+* Storybook stories for the `Integration` list and detail views, fed by fixtures built from the YAML in link:../e2e[`e2e`] and from real `kubectl get -o yaml` output for each phase, including `Error`.
+* Type checks and lint with `headlamp-plugin tsc` and `headlamp-plugin lint` in CI.
+* A manual check of the POC on Headlamp desktop and in-cluster, with the latest Camel K v2 release and a user bound only to the read-only `ClusterRole` from the installation procedure.
+
+[[alternatives]]
+== Alternatives
+
+[cols="1,2,2"]
+|===
+|Alternative |Pros |Cons
+
+|No plugin: Headlamp's generic CRD view
+|No work. Already shows the printer columns and raw YAML.
+|No links between `Pipe`, `Integration`, workload and Pods. Conditions and traits are only readable as YAML. No awareness of v2/v3 differences.
+
+|https://github.com/kubernetes-retired/dashboard[Kubernetes Dashboard]
+|Familiar to many users.
+|Archived and unmaintained; its README recommends Headlamp.
+
+|OpenShift console dynamic plugin (https://github.com/openshift/console-plugin-template[template])
+|Native to OpenShift users. The Camel Dashboard already ships one (https://github.com/camel-tooling/camel-dashboard-console[`camel-dashboard-console`]).
+|OpenShift only, so it does not serve plain Kubernetes users. A second plugin for the same data.
+
+|A standalone Camel K web UI
+|Full control of the user experience.
+|Needs its own backend, authentication, deployment and security review. Duplicates generic features (Pods, logs, YAML editing) that Headlamp already provides.
+
+|Hawtio and the Camel Dashboard
+|https://github.com/hawtio/hawtio-online[Hawtio Online] shows routes and JMX data of running Camel applications through Jolokia (Camel K has a link:../pkg/apis/camel/v1/trait/jolokia.go[`jolokia` trait]). The https://camel-tooling.github.io/camel-dashboard/[Camel Dashboard] monitors any Camel application and is the v3 monitoring path.
+|Both look at the running application, not the Camel K resource lifecycle (build, kit, phase, traits). They complement a Headlamp plugin rather than replace it; a later phase can link to them.
+|===
+
+[[decisions]]
+== Decisions
+
+Agreed with @squakez on https://github.com/apache/camel-k/pull/7055#issuecomment-7801675365[#7055]:
+
+. *Hosting*: a new directory in `apache/camel-k`. The aim is to build a POC and iterate from there on how the plugin evolves.
+. *Scope*: the first POC targets `Integration` only.
+. *Camel K only*: the plugin covers Camel K resources only. The Camel Monitor operator is shipped separately and gets its own plugin through a separate initiative.
+. *Write actions*: the plugin starts read-only.
+. *Sources*: showing the route content of `spec.sources` read-only is fine.
+. *RBAC*: at first, the read-only `ClusterRole` is managed outside the operator, as part of the plugin installation procedure.
+
+[[open-questions]]
+== Open questions
+
+. *Maintenance*: who reviews and maintains the TypeScript code in this repository?
+
+== Phased plan
+
+. *Phase 1 (POC, read-only)*: a new directory in this repository with CRD detection, a sidebar group, the `Integration` list and detail views (overview, conditions, sources, traits, configuration, workload, Pods), the read-only `ClusterRole` for the installation procedure, unit tests and Storybook.
+. *Phase 2*: iterate from the POC: `Pipe` and `Kamelet` views, back-links on `Deployment`/`Pod` pages, resource map source and kind icons, v2 build chain and admin views (`IntegrationKit`, `Build`, `IntegrationPlatform`, `IntegrationProfile`), `IntegrationBuild` once it exists in the API, and the first Artifact Hub release.
+. *Later*: write actions, starting with scale for `Integration` and `Pipe`, once the read-only plugin is in place and the v3 `build`/`deploy`/`undeploy` model is settled.
