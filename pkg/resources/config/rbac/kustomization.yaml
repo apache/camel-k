@@ -26,10 +26,12 @@ resources:
 - builder-role-openshift.yaml
 - dev-registry-role.yaml
 - kamelets-viewer-role.yaml
+- operator-role-leases.yaml
 - builder-role-binding.yaml
 - builder-role-binding-openshift.yaml
 - dev-registry-role-binding.yaml
 - kamelets-viewer-role-binding.yaml
+- operator-role-binding-leases.yaml
 - get-namespaces-cluster-role.yaml
 - get-namespaces-cluster-role-binding.yaml
 - get-storageclasses-cluster-role.yaml
