@@ -95,6 +95,9 @@ func GetOperatorLockName(operatorID string) string {
 }
 
 // IsNamespaceLocked tells if the namespace contains a lock indicating that an operator owns it.
+// Note: coordinationv1.Lease is excluded from the controller-runtime client cache in pkg/cmd/operator/operator.go
+// (via Client.Cache.DisableFor) and granted read-only get via operator-cluster-role-leases specifically for this check.
+// When IsNamespaceLocked is removed in v3, make sure to also remove that cache exclusion and ClusterRole/ClusterRoleBinding.
 func IsNamespaceLocked(ctx context.Context, c ctrl.Reader, namespace string) (bool, error) {
 	if namespace == "" {
 		return false, nil
