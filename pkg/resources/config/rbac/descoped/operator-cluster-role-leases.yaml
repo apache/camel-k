@@ -26,11 +26,7 @@ rules:
   - "coordination.k8s.io"
   resources:
   - leases
+  resourceNames:
+  - camel-k-lock
   verbs:
-  - create
-  - delete
   - get
-  - list
-  - patch
-  - update
-  - watch
