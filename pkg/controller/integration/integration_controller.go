@@ -22,6 +22,7 @@ import (
 	"fmt"
 
 	"reflect"
+	"time"
 
 	appsv1 "k8s.io/api/apps/v1"
 	batchv1 "k8s.io/api/batch/v1"
@@ -540,6 +541,10 @@ func (r *reconcileIntegration) Reconcile(ctx context.Context, request reconcile.
 
 		if newTarget != nil {
 			if err := r.update(ctx, &instance, newTarget, &targetLog); err != nil {
+				if k8serrors.IsConflict(err) {
+					return reconcile.Result{RequeueAfter: time.Second}, nil
+				}
+
 				camelevent.NotifyError(r.recorder, &instance, target, target.Name, target.Kind, err)
 
 				return reconcile.Result{}, err
@@ -566,7 +571,15 @@ func (r *reconcileIntegration) update(ctx context.Context, base *v1.Integration,
 	target.Status.Digest = d
 	target.Status.ObservedGeneration = base.Generation
 
-	if err := r.client.Status().Patch(ctx, target, ctrl.MergeFrom(base)); err != nil {
+	patch := ctrl.MergeFrom(base)
+	// A digest reset clears the image and kit that these phases require.
+	if target.Status.Phase != base.Status.Phase {
+		switch target.Status.Phase {
+		case v1.IntegrationPhaseDeploying, v1.IntegrationPhaseRunning:
+			patch = ctrl.MergeFromWithOptions(base, ctrl.MergeFromWithOptimisticLock{})
+		}
+	}
+	if err := r.client.Status().Patch(ctx, target, patch); err != nil {
 		return err
 	}
 
