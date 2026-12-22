@@ -23,11 +23,11 @@ import (
 	"testing"
 
 	v1 "github.com/apache/camel-k/v2/pkg/apis/camel/v1"
-	"github.com/apache/camel-k/v2/pkg/client/camel/clientset/versioned/fake"
+	"github.com/apache/camel-k/v2/pkg/internal"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
-	"k8s.io/apimachinery/pkg/runtime"
+	ctrl "sigs.k8s.io/controller-runtime/pkg/client"
 )
 
 func TestURIParse(t *testing.T) {
@@ -128,7 +128,8 @@ func TestURIParse(t *testing.T) {
 
 func TestNewRepository(t *testing.T) {
 	ctx := context.Background()
-	fakeClient := fake.NewSimpleClientset(createTestContext("none")...)
+	fakeClient, err := internal.NewFakeClient(createTestContext("none")...)
+	require.NoError(t, err)
 	repo, err := New(ctx, fakeClient, "test")
 	require.NoError(t, err)
 	list, err := repo.List(ctx)
@@ -144,7 +145,8 @@ func TestNewRepository(t *testing.T) {
 
 func TestNewRepositoryWithCamelKamelets(t *testing.T) {
 	ctx := context.Background()
-	fakeClient := fake.NewSimpleClientset(createTestContext("github:apache/camel-kamelets/kamelets")...)
+	fakeClient, err := internal.NewFakeClient(createTestContext("github:apache/camel-kamelets/kamelets")...)
+	require.NoError(t, err)
 	repo, err := New(ctx, fakeClient, "test")
 	require.NoError(t, err)
 	list, err := repo.List(ctx)
@@ -160,7 +162,8 @@ func TestNewRepositoryWithCamelKamelets(t *testing.T) {
 
 func TestNewRepositoryWithDefault(t *testing.T) {
 	ctx := context.Background()
-	fakeClient := fake.NewSimpleClientset(createTestContext()...)
+	fakeClient, err := internal.NewFakeClient(createTestContext()...)
+	require.NoError(t, err)
 	repo, err := New(ctx, fakeClient, "test")
 	require.NoError(t, err)
 	list, err := repo.List(ctx)
@@ -174,8 +177,8 @@ func TestNewRepositoryWithDefault(t *testing.T) {
 	assert.Equal(t, "kamelet2", k2.Name)
 }
 
-func createTestContext(uris ...string) []runtime.Object {
-	res := []runtime.Object{
+func createTestContext(uris ...string) []ctrl.Object {
+	res := []ctrl.Object{
 		&v1.Kamelet{
 			ObjectMeta: metav1.ObjectMeta{
 				Namespace: "test",
@@ -195,7 +198,8 @@ func createTestContext(uris ...string) []runtime.Object {
 
 func TestNewWitURIs(t *testing.T) {
 	ctx := context.Background()
-	fakeClient := fake.NewSimpleClientset(createTestContext("none")...)
+	fakeClient, err := internal.NewFakeClient(createTestContext("none")...)
+	require.NoError(t, err)
 	repo, err := NewWithURIs(ctx, fakeClient, []v1.KameletRepositorySpec{
 		{URI: "github:squakez/ck-kamelet-test-repo/kamelets"},
 	}, "test")

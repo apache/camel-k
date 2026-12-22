@@ -33,6 +33,9 @@ import (
 	corev1 "k8s.io/api/core/v1"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/types"
+	"k8s.io/client-go/dynamic"
+	"k8s.io/client-go/restmapper"
+	"k8s.io/client-go/scale"
 
 	. "github.com/apache/camel-k/v2/e2e/support"
 	v1 "github.com/apache/camel-k/v2/pkg/apis/camel/v1"
@@ -153,7 +156,11 @@ func TestPipeScale(t *testing.T) {
 		})
 
 		t.Run("ScalePipe with polymorphic client", func(t *testing.T) {
-			scaleClient, err := TestClient(t).ScalesClient()
+			groupResources, err := restmapper.GetAPIGroupResources(TestClient(t).Discovery())
+			g.Expect(err).To(BeNil())
+			mapper := restmapper.NewDiscoveryRESTMapper(groupResources)
+			resolver := scale.NewDiscoveryScaleKindResolver(TestClient(t).Discovery())
+			scaleClient, err := scale.NewForConfig(TestClient(t).GetConfig(), mapper, dynamic.LegacyAPIPathResolverFunc, resolver)
 			g.Expect(err).To(BeNil())
 
 			// Patch the integration scale subresource

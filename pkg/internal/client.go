@@ -19,18 +19,14 @@ package internal
 
 import (
 	"context"
-	"fmt"
 	"slices"
 	"strings"
 
 	"github.com/apache/camel-k/v2/pkg/apis"
 	v1 "github.com/apache/camel-k/v2/pkg/apis/camel/v1"
 	"github.com/apache/camel-k/v2/pkg/client"
-	fakecamelclientset "github.com/apache/camel-k/v2/pkg/client/camel/clientset/versioned/fake"
-	camelv1 "github.com/apache/camel-k/v2/pkg/client/camel/clientset/versioned/typed/camel/v1"
 	"github.com/apache/camel-k/v2/pkg/util"
 	authv1 "k8s.io/api/authorization/v1"
-	autoscalingv1 "k8s.io/api/autoscaling/v1"
 	corev1 "k8s.io/api/core/v1"
 	k8serrors "k8s.io/apimachinery/pkg/api/errors"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
@@ -42,9 +38,6 @@ import (
 	clientscheme "k8s.io/client-go/kubernetes/scheme"
 	authorizationv1 "k8s.io/client-go/kubernetes/typed/authorization/v1"
 	"k8s.io/client-go/rest"
-	"k8s.io/client-go/scale"
-	fakescale "k8s.io/client-go/scale/fake"
-	"k8s.io/client-go/testing"
 	controller "sigs.k8s.io/controller-runtime/pkg/client"
 	"sigs.k8s.io/controller-runtime/pkg/client/fake"
 	"sigs.k8s.io/controller-runtime/pkg/client/interceptor"
@@ -78,57 +71,16 @@ func NewFakeClient(initObjs ...controller.Object) (client.Client, error) {
 		WithStatusSubresource(&v1.IntegrationKit{}).
 		Build()
 
-	camelClientset := fakecamelclientset.NewClientset(filterObjects(scheme, initObjs, func(gvk schema.GroupVersionKind) bool {
-		return strings.Contains(gvk.Group, "camel")
-	})...)
 	clientset := fakeclientset.NewSimpleClientset(filterObjects(scheme, initObjs, func(gvk schema.GroupVersionKind) bool {
 		return !strings.Contains(gvk.Group, "camel") && !strings.Contains(gvk.Group, "knative") &&
 			!strings.Contains(gvk.Group, "cert-manager") && !strings.Contains(gvk.Group, "amq.io") &&
 			!strings.Contains(gvk.Group, "strimzi")
 	})...)
-	replicasCount := make(map[string]int32)
-	fakescaleclient := fakescale.FakeScaleClient{}
-	fakescaleclient.AddReactor("update", "*", func(rawAction testing.Action) (bool, runtime.Object, error) {
-		//nolint:forcetypeassert
-		action := rawAction.(testing.UpdateAction)
-
-		//nolint:forcetypeassert
-		obj := action.GetObject().(*autoscalingv1.Scale)
-
-		replicas := obj.Spec.Replicas
-		key := fmt.Sprintf("%s:%s:%s/%s", action.GetResource().Group, action.GetResource().Resource, action.GetNamespace(), obj.GetName())
-		replicasCount[key] = replicas
-
-		return true, &autoscalingv1.Scale{
-			Name:      obj.Name,
-			Namespace: action.GetNamespace(),
-			Spec: autoscalingv1.ScaleSpec{
-				Replicas: replicas,
-			},
-		}, nil
-	})
-	fakescaleclient.AddReactor("get", "*", func(rawAction testing.Action) (bool, runtime.Object, error) {
-		//nolint:forcetypeassert
-		action := rawAction.(testing.GetAction)
-
-		key := fmt.Sprintf("%s:%s:%s/%s", action.GetResource().Group, action.GetResource().Resource, action.GetNamespace(), action.GetName())
-		obj := &autoscalingv1.Scale{
-			Name:      action.GetName(),
-			Namespace: action.GetNamespace(),
-			Spec: autoscalingv1.ScaleSpec{
-				Replicas: replicasCount[key],
-			},
-		}
-
-		return true, obj, nil
-	})
 
 	return &FakeClient{
 		Client:                c,
 		Interface:             clientset,
 		scheme:                scheme,
-		camel:                 camelClientset,
-		scales:                &fakescaleclient,
 		enabledKnativeServing: true,
 		enabledCertManager:    true,
 	}, nil
@@ -152,8 +104,6 @@ type FakeClient struct {
 	kubernetes.Interface
 
 	scheme                *runtime.Scheme
-	camel                 *fakecamelclientset.Clientset
-	scales                *fakescale.FakeScaleClient
 	disabledGroups        []string
 	enabledOpenshift      bool
 	enabledKnativeServing bool
@@ -164,10 +114,6 @@ func (c *FakeClient) Intercept(intercept *interceptor.Funcs) {
 	//nolint:forcetypeassert
 	cw := c.Client.(controller.WithWatch)
 	c.Client = interceptor.NewClient(cw, *intercept)
-}
-
-func (c *FakeClient) CamelV1() camelv1.CamelV1Interface {
-	return c.camel.CamelV1()
 }
 
 // GetScheme ---.
@@ -235,10 +181,6 @@ func (c *FakeClient) ServerOrClientSideApplier() client.ServerOrClientSideApplie
 	return client.ServerOrClientSideApplier{
 		Client: c,
 	}
-}
-
-func (c *FakeClient) ScalesClient() (scale.ScalesGetter, error) {
-	return c.scales, nil
 }
 
 type FakeAuthorization struct {
