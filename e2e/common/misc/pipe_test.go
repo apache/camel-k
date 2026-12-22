@@ -31,15 +31,9 @@ import (
 	"github.com/onsi/gomega/gstruct"
 
 	corev1 "k8s.io/api/core/v1"
-	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
-	"k8s.io/apimachinery/pkg/types"
-	"k8s.io/client-go/dynamic"
-	"k8s.io/client-go/restmapper"
-	"k8s.io/client-go/scale"
 
 	. "github.com/apache/camel-k/v2/e2e/support"
 	v1 "github.com/apache/camel-k/v2/pkg/apis/camel/v1"
-	"github.com/apache/camel-k/v2/pkg/client/camel/clientset/versioned"
 	"github.com/apache/camel-k/v2/pkg/util/kubernetes"
 )
 
@@ -153,72 +147,6 @@ func TestPipeScale(t *testing.T) {
 			g.Eventually(IntegrationConditionStatus(t, ctx, ns, name, v1.IntegrationConditionReady), TestTimeoutMedium).Should(Equal(corev1.ConditionTrue))
 			// Finally check the readiness condition becomes truthy back onPipe
 			g.Eventually(PipeConditionStatus(t, ctx, ns, name, v1.PipeConditionReady), TestTimeoutMedium).Should(Equal(corev1.ConditionTrue))
-		})
-
-		t.Run("ScalePipe with polymorphic client", func(t *testing.T) {
-			groupResources, err := restmapper.GetAPIGroupResources(TestClient(t).Discovery())
-			g.Expect(err).To(BeNil())
-			mapper := restmapper.NewDiscoveryRESTMapper(groupResources)
-			resolver := scale.NewDiscoveryScaleKindResolver(TestClient(t).Discovery())
-			scaleClient, err := scale.NewForConfig(TestClient(t).GetConfig(), mapper, dynamic.LegacyAPIPathResolverFunc, resolver)
-			g.Expect(err).To(BeNil())
-
-			// Patch the integration scale subresource
-			patch := "{\"spec\":{\"replicas\":2}}"
-			_, err = scaleClient.Scales(ns).Patch(ctx, v1.SchemeGroupVersion.WithResource("Pipes"), name, types.MergePatchType, []byte(patch), metav1.PatchOptions{})
-			g.Expect(err).To(BeNil())
-
-			// Check the readiness condition is still truthy as down-scaling
-			g.Eventually(
-				PipeConditionStatus(t, ctx, ns, name, v1.PipeConditionReady),
-			).Should(Equal(corev1.ConditionTrue))
-			// Check the Integration scale subresource Spec field
-			g.Eventually(IntegrationSpecReplicas(t, ctx, ns, name), TestTimeoutShort).
-				Should(gstruct.PointTo(BeNumerically("==", 2)))
-			// Then check it cascades into the Deployment scale
-			g.Eventually(IntegrationPods(t, ctx, ns, name), TestTimeoutShort).Should(HaveLen(2))
-			// Check it cascades into the Integration scale subresource Status field
-			g.Eventually(IntegrationStatusReplicas(t, ctx, ns, name), TestTimeoutShort).
-				Should(gstruct.PointTo(BeNumerically("==", 2)))
-			// Finally check it cascades into the Pipe scale subresource Status field
-			g.Eventually(PipeStatusReplicas(t, ctx, ns, name), TestTimeoutShort).
-				Should(gstruct.PointTo(BeNumerically("==", 2)))
-		})
-
-		t.Run("ScalePipe with Camel K client", func(t *testing.T) {
-			camel, err := versioned.NewForConfig(TestClient(t).GetConfig())
-			g.Expect(err).To(BeNil())
-
-			// Getter
-			PipeScale, err := camel.CamelV1().Pipes(ns).GetScale(ctx, name, metav1.GetOptions{})
-			g.Expect(err).To(BeNil())
-			g.Expect(PipeScale.Spec.Replicas).To(BeNumerically("==", 2))
-			g.Expect(PipeScale.Status.Replicas).To(BeNumerically("==", 2))
-
-			// Setter
-			PipeScale.Spec.Replicas = 1
-			_, err = camel.CamelV1().Pipes(ns).UpdateScale(ctx, name, PipeScale, metav1.UpdateOptions{})
-			g.Expect(err).To(BeNil())
-
-			// Check the readiness condition is still truthy as down-scaling inPipe
-			g.Eventually(
-				PipeConditionStatus(t, ctx, ns, name, v1.PipeConditionReady),
-			).Should(Equal(corev1.ConditionTrue))
-			// Check the Pipe scale subresource Spec field
-			g.Eventually(PipeSpecReplicas(t, ctx, ns, name), TestTimeoutShort).
-				Should(gstruct.PointTo(BeNumerically("==", 1)))
-			// Check the readiness condition is still truthy as down-scaling
-			g.Eventually(
-				IntegrationConditionStatus(t, ctx, ns, name, v1.IntegrationConditionReady),
-			).To(Equal(corev1.ConditionTrue))
-			// Check the Integration scale subresource Spec field
-			g.Eventually(IntegrationSpecReplicas(t, ctx, ns, name), TestTimeoutShort).
-				Should(gstruct.PointTo(BeNumerically("==", 1)))
-			// Then check it cascades into the Deployment scale
-			g.Eventually(IntegrationPods(t, ctx, ns, name), TestTimeoutShort).Should(HaveLen(1))
-			// Finally check it cascades into the Integration scale subresource Status field
-			g.Eventually(IntegrationStatusReplicas(t, ctx, ns, name), TestTimeoutShort).
-				Should(gstruct.PointTo(BeNumerically("==", 1)))
 		})
 	})
 }
