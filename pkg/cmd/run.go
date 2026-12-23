@@ -716,7 +716,11 @@ func (o *runCmdOptions) applyProperties(c client.Client, items []string, traitNa
 	}
 	for _, key := range props.Keys() {
 		val, _ := props.Get(key)
-		kv := fmt.Sprintf("%s=%s", key, val)
+		// the value is parsed again as a property file entry, so it has to be encoded
+		kv, err := property.EncodePropertyFileEntry(key, val)
+		if err != nil {
+			return err
+		}
 		propsTraits, err := o.convertToTraitParameter(c, kv, traitName)
 		if err != nil {
 			return err
