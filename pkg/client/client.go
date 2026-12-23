@@ -24,8 +24,6 @@ import (
 	"path/filepath"
 	"sync"
 
-	"k8s.io/client-go/scale"
-
 	"k8s.io/apimachinery/pkg/api/meta"
 	"k8s.io/apimachinery/pkg/runtime"
 	"k8s.io/apimachinery/pkg/runtime/schema"
@@ -43,8 +41,6 @@ import (
 
 	"github.com/apache/camel-k/v2/pkg/apis"
 	v1 "github.com/apache/camel-k/v2/pkg/apis/camel/v1"
-	camel "github.com/apache/camel-k/v2/pkg/client/camel/clientset/versioned"
-	camelv1 "github.com/apache/camel-k/v2/pkg/client/camel/clientset/versioned/typed/camel/v1"
 	"github.com/apache/camel-k/v2/pkg/util"
 	"github.com/apache/camel-k/v2/pkg/util/log"
 )
@@ -60,12 +56,10 @@ var newClientMutex sync.Mutex
 type Client interface {
 	ctrl.Client
 	kubernetes.Interface
-	CamelV1() camelv1.CamelV1Interface
 	GetScheme() *runtime.Scheme
 	GetConfig() *rest.Config
 	GetCurrentNamespace(kubeConfig string) (string, error)
 	ServerOrClientSideApplier() ServerOrClientSideApplier
-	ScalesClient() (scale.ScalesGetter, error)
 }
 
 // Injectable identifies objects that can receive a Client.
@@ -82,17 +76,12 @@ type defaultClient struct {
 	ctrl.Client
 	kubernetes.Interface
 
-	camel  camel.Interface
 	scheme *runtime.Scheme
 	config *rest.Config
 }
 
 // Check interface compliance.
 var _ Client = &defaultClient{}
-
-func (c *defaultClient) CamelV1() camelv1.CamelV1Interface {
-	return c.camel.CamelV1()
-}
 
 func (c *defaultClient) GetScheme() *runtime.Scheme {
 	return c.scheme
@@ -145,11 +134,6 @@ func NewClientWithConfig(fastDiscovery bool, cfg *rest.Config) (Client, error) {
 		return nil, err
 	}
 
-	var camelClientset camel.Interface
-	if camelClientset, err = camel.NewForConfig(cfg); err != nil {
-		return nil, err
-	}
-
 	var mapper meta.RESTMapper
 	if fastDiscovery {
 		mapper = newFastDiscoveryRESTMapper(cfg)
@@ -168,7 +152,6 @@ func NewClientWithConfig(fastDiscovery bool, cfg *rest.Config) (Client, error) {
 	return &defaultClient{
 		Client:    dynClient,
 		Interface: clientset,
-		camel:     camelClientset,
 		scheme:    clientOptions.Scheme,
 		config:    cfg,
 	}, nil
@@ -181,15 +164,10 @@ func FromManager(manager manager.Manager) (Client, error) {
 	if clientset, err = kubernetes.NewForConfig(manager.GetConfig()); err != nil {
 		return nil, err
 	}
-	var camelClientset camel.Interface
-	if camelClientset, err = camel.NewForConfig(manager.GetConfig()); err != nil {
-		return nil, err
-	}
 
 	return &defaultClient{
 		Client:    manager.GetClient(),
 		Interface: clientset,
-		camel:     camelClientset,
 		scheme:    manager.GetScheme(),
 		config:    manager.GetConfig(),
 	}, nil

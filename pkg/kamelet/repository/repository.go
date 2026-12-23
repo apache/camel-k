@@ -23,7 +23,7 @@ import (
 	"strings"
 
 	v1 "github.com/apache/camel-k/v2/pkg/apis/camel/v1"
-	camel "github.com/apache/camel-k/v2/pkg/client/camel/clientset/versioned"
+	ctrl "sigs.k8s.io/controller-runtime/pkg/client"
 )
 
 const (
@@ -49,16 +49,16 @@ type KameletRepository interface {
 // NeNewWithURIsw creates a KameletRepository for the given namespaces and any additional external catalog.
 //
 // Deprecated: to be removed when dropping support of IntegrationPlatform.
-func NewWithURIs(ctx context.Context, client camel.Interface, externalRepos []v1.KameletRepositorySpec, namespaces ...string) (KameletRepository, error) {
+func NewWithURIs(ctx context.Context, client ctrl.Client, externalRepos []v1.KameletRepositorySpec, namespaces ...string) (KameletRepository, error) {
 	return newRepo(ctx, client, externalRepos, namespaces...)
 }
 
 // New creates a KameletRepository for the given namespaces.
-func New(ctx context.Context, client camel.Interface, namespaces ...string) (KameletRepository, error) {
+func New(ctx context.Context, client ctrl.Client, namespaces ...string) (KameletRepository, error) {
 	return newRepo(ctx, client, nil, namespaces...)
 }
 
-func newRepo(ctx context.Context, client camel.Interface, externalRepos []v1.KameletRepositorySpec, namespaces ...string) (KameletRepository, error) {
+func newRepo(ctx context.Context, client ctrl.Client, externalRepos []v1.KameletRepositorySpec, namespaces ...string) (KameletRepository, error) {
 	namespaces = makeDistinctNonEmpty(namespaces)
 	repoImpls := make([]KameletRepository, 0)
 	for _, namespace := range namespaces {

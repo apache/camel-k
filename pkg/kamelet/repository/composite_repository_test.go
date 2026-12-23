@@ -22,7 +22,7 @@ import (
 	"testing"
 
 	v1 "github.com/apache/camel-k/v2/pkg/apis/camel/v1"
-	"github.com/apache/camel-k/v2/pkg/client/camel/clientset/versioned/fake"
+	"github.com/apache/camel-k/v2/pkg/internal"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
@@ -30,7 +30,7 @@ import (
 
 func TestKubernetesRepositoryMultiNS(t *testing.T) {
 	ctx := context.Background()
-	fakeClient := fake.NewSimpleClientset(
+	fakeClient, err := internal.NewFakeClient(
 		&v1.Kamelet{
 			ObjectMeta: metav1.ObjectMeta{
 				Namespace: "test1",
@@ -43,6 +43,7 @@ func TestKubernetesRepositoryMultiNS(t *testing.T) {
 				Name:      "kamelet2",
 			},
 		})
+	require.NoError(t, err)
 	repo := newCompositeKameletRepository(
 		newKubernetesKameletRepository(fakeClient, "test1"),
 		newKubernetesKameletRepository(fakeClient, "test2"),

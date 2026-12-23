@@ -23,17 +23,16 @@ import (
 	"sort"
 
 	camelv1 "github.com/apache/camel-k/v2/pkg/apis/camel/v1"
-	"github.com/apache/camel-k/v2/pkg/client/camel/clientset/versioned"
 	k8serrors "k8s.io/apimachinery/pkg/api/errors"
-	v1 "k8s.io/apimachinery/pkg/apis/meta/v1"
+	ctrl "sigs.k8s.io/controller-runtime/pkg/client"
 )
 
 type kubernetesKameletRepository struct {
-	client    versioned.Interface
+	client    ctrl.Client
 	namespace string
 }
 
-func newKubernetesKameletRepository(client versioned.Interface, namespace string) KameletRepository {
+func newKubernetesKameletRepository(client ctrl.Client, namespace string) KameletRepository {
 	return &kubernetesKameletRepository{
 		client:    client,
 		namespace: namespace,
@@ -44,8 +43,8 @@ func newKubernetesKameletRepository(client versioned.Interface, namespace string
 var _ KameletRepository = &kubernetesKameletRepository{}
 
 func (c *kubernetesKameletRepository) List(ctx context.Context) ([]string, error) {
-	list, err := c.client.CamelV1().Kamelets(c.namespace).List(ctx, v1.ListOptions{})
-	if err != nil {
+	var list camelv1.KameletList
+	if err := c.client.List(ctx, &list, ctrl.InNamespace(c.namespace)); err != nil {
 		return nil, err
 	}
 
@@ -59,13 +58,17 @@ func (c *kubernetesKameletRepository) List(ctx context.Context) ([]string, error
 }
 
 func (c *kubernetesKameletRepository) Get(ctx context.Context, name string) (*camelv1.Kamelet, error) {
-	kamelet, err := c.client.CamelV1().Kamelets(c.namespace).Get(ctx, name, v1.GetOptions{})
-	if err != nil && k8serrors.IsNotFound(err) {
-		// return nil if not found, so other repositories can try to find it
-		return nil, nil
+	var kamelet camelv1.Kamelet
+	if err := c.client.Get(ctx, ctrl.ObjectKey{Namespace: c.namespace, Name: name}, &kamelet); err != nil {
+		if k8serrors.IsNotFound(err) {
+			// return nil if not found, so other repositories can try to find it
+			return nil, nil
+		}
+
+		return nil, err
 	}
 
-	return kamelet, err
+	return &kamelet, nil
 }
 
 func (c *kubernetesKameletRepository) String() string {
