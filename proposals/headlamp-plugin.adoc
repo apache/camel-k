@@ -8,7 +8,7 @@ approvers:
   - "@squakez"
 creation-date: 2026-12-16
 last-updated: 2026-12-22
-status: provisional
+status: implementable
 see-also:
   - https://github.com/apache/camel-k/issues/7053
   - v3-architecture.adoc
