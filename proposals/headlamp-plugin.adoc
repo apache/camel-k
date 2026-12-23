@@ -333,11 +333,6 @@ Agreed with @squakez on https://github.com/apache/camel-k/pull/7055#issuecomment
 . *Sources*: showing the route content of `spec.sources` read-only is fine.
 . *RBAC*: at first, the read-only `ClusterRole` is managed outside the operator, as part of the plugin installation procedure.
 
-[[open-questions]]
-== Open questions
-
-. *Maintenance*: who reviews and maintains the TypeScript code in this repository?
-
 == Phased plan
 
 . *Phase 1 (POC, read-only)*: a new directory in this repository with CRD detection, a sidebar group, the `Integration` list and detail views (overview, conditions, sources, traits, configuration, workload, Pods), the read-only `ClusterRole` for the installation procedure, unit tests and Storybook.
