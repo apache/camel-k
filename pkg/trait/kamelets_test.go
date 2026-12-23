@@ -32,23 +32,27 @@ import (
 	"github.com/apache/camel-k/v2/pkg/util/kubernetes"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+	authv1 "k8s.io/api/authorization/v1"
 	corev1 "k8s.io/api/core/v1"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
-	"k8s.io/apimachinery/pkg/runtime"
-	kubernetesfake "k8s.io/client-go/kubernetes/fake"
-	authorizationclientv1 "k8s.io/client-go/kubernetes/typed/authorization/v1"
-	k8stesting "k8s.io/client-go/testing"
 	"k8s.io/utils/ptr"
 	ctrl "sigs.k8s.io/controller-runtime/pkg/client"
+	"sigs.k8s.io/controller-runtime/pkg/client/interceptor"
 )
 
-type authorizationClient struct {
-	camelclient.Client
-	authorization authorizationclientv1.AuthorizationV1Interface
-}
-
-func (c *authorizationClient) AuthorizationV1() authorizationclientv1.AuthorizationV1Interface {
-	return c.authorization
+func interceptCrossNamespaceSAR(c camelclient.Client) {
+	c.(*internal.FakeClient).Intercept(&interceptor.Funcs{
+		Create: func(ctx context.Context, client ctrl.WithWatch, obj ctrl.Object, opts ...ctrl.CreateOption) error {
+			if sar, ok := obj.(*authv1.SubjectAccessReview); ok {
+				ra := sar.Spec.ResourceAttributes
+				sar.Status.Allowed = sar.Spec.User == "system:serviceaccount:default:cross-ns-sa" &&
+					ra.Verb == "get" && ra.Resource == "kamelets" && ra.Name != "restricted-kamelet"
+				sar.Status.Reason = "mocked"
+				return nil
+			}
+			return client.Create(ctx, obj, opts...)
+		},
+	})
 }
 
 func TestConfigurationNoKameletsUsed(t *testing.T) {
@@ -849,6 +853,7 @@ func TestKameletMultiNamespace(t *testing.T) {
 				},
 			},
 		})
+	interceptCrossNamespaceSAR(environment.Client)
 
 	enabled, condition, err := trait.Configure(environment)
 	require.NoError(t, err)
@@ -889,6 +894,7 @@ func TestKameletMultiNamespaceDeniedResource(t *testing.T) {
     - to: kamelet:restricted-kamelet?kameletNamespace=ns1
 `
 	trait, environment := createKameletsTestEnvironment(flow)
+	interceptCrossNamespaceSAR(environment.Client)
 	environment.Integration.Namespace = "default"
 	environment.Integration.Spec.ServiceAccountName = "cross-ns-sa"
 
@@ -916,14 +922,14 @@ func TestKameletMultiNamespacePermissionCheckError(t *testing.T) {
 	environment.Integration.Spec.ServiceAccountName = "cross-ns-sa"
 
 	authorizationError := errors.New("subject access review failed")
-	client := kubernetesfake.NewSimpleClientset()
-	client.PrependReactor("create", "subjectaccessreviews", func(k8stesting.Action) (bool, runtime.Object, error) {
-		return true, nil, authorizationError
+	environment.Client.(*internal.FakeClient).Intercept(&interceptor.Funcs{
+		Create: func(ctx context.Context, client ctrl.WithWatch, obj ctrl.Object, opts ...ctrl.CreateOption) error {
+			if _, ok := obj.(*authv1.SubjectAccessReview); ok {
+				return authorizationError
+			}
+			return client.Create(ctx, obj, opts...)
+		},
 	})
-	environment.Client = &authorizationClient{
-		Client:        environment.Client,
-		authorization: client.AuthorizationV1(),
-	}
 
 	enabled, condition, err := trait.Configure(environment)
 	require.NoError(t, err)
@@ -975,6 +981,7 @@ func TestKameletMultiNamespaceMissing(t *testing.T) {
 		})
 
 	// Cross namespaces authorized user
+	interceptCrossNamespaceSAR(environment.Client)
 	environment.Integration.Namespace = "default"
 	environment.Integration.Spec.ServiceAccountName = "cross-ns-sa"
 	enabled, condition, err := trait.Configure(environment)

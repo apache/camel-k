@@ -26,18 +26,29 @@ import (
 	apierrors "k8s.io/apimachinery/pkg/api/errors"
 	"k8s.io/apimachinery/pkg/runtime"
 	"k8s.io/apimachinery/pkg/runtime/schema"
-	"k8s.io/client-go/kubernetes/fake"
-	k8stesting "k8s.io/client-go/testing"
+	ctrl "sigs.k8s.io/controller-runtime/pkg/client"
+	ctrlfake "sigs.k8s.io/controller-runtime/pkg/client/fake"
+	"sigs.k8s.io/controller-runtime/pkg/client/interceptor"
 
 	"github.com/stretchr/testify/require"
 )
 
+func newTestSARClient(t *testing.T, createFn func(ctx context.Context, client ctrl.WithWatch, obj ctrl.Object, opts ...ctrl.CreateOption) error) ctrl.Client {
+	t.Helper()
+	scheme := runtime.NewScheme()
+	require.NoError(t, authorizationv1.AddToScheme(scheme))
+
+	return ctrlfake.NewClientBuilder().
+		WithScheme(scheme).
+		WithInterceptorFuncs(interceptor.Funcs{
+			Create: createFn,
+		}).
+		Build()
+}
+
 func TestCheckServiceAccountPermissionByResourceName(t *testing.T) {
-	client := fake.NewSimpleClientset()
-	client.PrependReactor("create", "subjectaccessreviews", func(action k8stesting.Action) (bool, runtime.Object, error) {
-		createAction, ok := action.(k8stesting.CreateAction)
-		require.True(t, ok)
-		review, ok := createAction.GetObject().(*authorizationv1.SubjectAccessReview)
+	client := newTestSARClient(t, func(_ context.Context, _ ctrl.WithWatch, obj ctrl.Object, _ ...ctrl.CreateOption) error {
+		review, ok := obj.(*authorizationv1.SubjectAccessReview)
 		require.True(t, ok)
 		require.Equal(t, "system:serviceaccount:source:integration", review.Spec.User)
 		require.Equal(t, "camel.apache.org", review.Spec.ResourceAttributes.Group)
@@ -47,7 +58,7 @@ func TestCheckServiceAccountPermissionByResourceName(t *testing.T) {
 
 		review.Status.Allowed = review.Spec.ResourceAttributes.Name == "allowed-kamelet"
 
-		return true, review, nil
+		return nil
 	})
 
 	allowed, err := CheckServiceAccountPermission(
@@ -66,9 +77,8 @@ func TestCheckServiceAccountPermissionByResourceName(t *testing.T) {
 }
 
 func TestCheckServiceAccountPermissionForbidden(t *testing.T) {
-	client := fake.NewSimpleClientset()
-	client.PrependReactor("create", "subjectaccessreviews", func(k8stesting.Action) (bool, runtime.Object, error) {
-		return true, nil, apierrors.NewForbidden(
+	client := newTestSARClient(t, func(_ context.Context, _ ctrl.WithWatch, _ ctrl.Object, _ ...ctrl.CreateOption) error {
+		return apierrors.NewForbidden(
 			schema.GroupResource{Group: "authorization.k8s.io", Resource: "subjectaccessreviews"},
 			"",
 			errors.New("forbidden"),
@@ -85,9 +95,8 @@ func TestCheckServiceAccountPermissionForbidden(t *testing.T) {
 
 func TestCheckServiceAccountPermissionError(t *testing.T) {
 	expected := errors.New("subject access review failed")
-	client := fake.NewSimpleClientset()
-	client.PrependReactor("create", "subjectaccessreviews", func(k8stesting.Action) (bool, runtime.Object, error) {
-		return true, nil, expected
+	client := newTestSARClient(t, func(_ context.Context, _ ctrl.WithWatch, _ ctrl.Object, _ ...ctrl.CreateOption) error {
+		return expected
 	})
 
 	allowed, err := CheckServiceAccountPermission(

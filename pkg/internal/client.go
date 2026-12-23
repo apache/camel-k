@@ -36,7 +36,6 @@ import (
 	"k8s.io/client-go/kubernetes"
 	fakeclientset "k8s.io/client-go/kubernetes/fake"
 	clientscheme "k8s.io/client-go/kubernetes/scheme"
-	authorizationv1 "k8s.io/client-go/kubernetes/typed/authorization/v1"
 	"k8s.io/client-go/rest"
 	controller "sigs.k8s.io/controller-runtime/pkg/client"
 	"sigs.k8s.io/controller-runtime/pkg/client/fake"
@@ -69,6 +68,17 @@ func NewFakeClient(initObjs ...controller.Object) (client.Client, error) {
 		).
 		WithObjects(initObjs...).
 		WithStatusSubresource(&v1.IntegrationKit{}).
+		WithInterceptorFuncs(interceptor.Funcs{
+			Create: func(ctx context.Context, client controller.WithWatch, obj controller.Object, opts ...controller.CreateOption) error {
+				// SelfSubjectRulesReview is a non-persisted review request without metadata.name;
+				// controller-runtime's fake client otherwise rejects it with "name is required".
+				if _, ok := obj.(*authv1.SelfSubjectRulesReview); ok {
+					return nil
+				}
+
+				return client.Create(ctx, obj, opts...)
+			},
+		}).
 		Build()
 
 	clientset := fakeclientset.NewSimpleClientset(filterObjects(scheme, initObjs, func(gvk schema.GroupVersionKind) bool {
@@ -159,14 +169,6 @@ func (c *FakeClient) DisableCertManagerDiscovery() {
 	c.enabledCertManager = false
 }
 
-func (c *FakeClient) AuthorizationV1() authorizationv1.AuthorizationV1Interface {
-	return &FakeAuthorization{
-		AuthorizationV1Interface: c.Interface.AuthorizationV1(),
-		disabledGroups:           c.disabledGroups,
-		enabledOpenshift:         c.enabledOpenshift,
-	}
-}
-
 func (c *FakeClient) Discovery() discovery.DiscoveryInterfaces {
 	return &FakeDiscovery{
 		DiscoveryInterfaces:   c.Interface.Discovery(),
@@ -181,38 +183,6 @@ func (c *FakeClient) ServerOrClientSideApplier() client.ServerOrClientSideApplie
 	return client.ServerOrClientSideApplier{
 		Client: c,
 	}
-}
-
-type FakeAuthorization struct {
-	authorizationv1.AuthorizationV1Interface
-
-	disabledGroups   []string
-	enabledOpenshift bool
-}
-
-func (f *FakeAuthorization) SelfSubjectRulesReviews() authorizationv1.SelfSubjectRulesReviewInterface {
-	return f.AuthorizationV1Interface.SelfSubjectRulesReviews()
-}
-
-// SubjectAccessReviews returns a fake SAR interface.
-func (f *FakeAuthorization) SubjectAccessReviews() authorizationv1.SubjectAccessReviewInterface {
-	return &FakeSAR{}
-}
-
-type FakeSAR struct {
-	authorizationv1.SubjectAccessReviewInterface
-}
-
-// Create fake create implementation (needed in cross namespace Kamelets test). Only allow `cross-ns-sa` user in `default` namespace.
-func (f *FakeSAR) Create(_ context.Context, sar *authv1.SubjectAccessReview, _ metav1.CreateOptions) (*authv1.SubjectAccessReview, error) {
-	ra := sar.Spec.ResourceAttributes
-	allowed := sar.Spec.User == "system:serviceaccount:default:cross-ns-sa" && ra.Verb == "get" &&
-		ra.Resource == "kamelets" && ra.Name != "restricted-kamelet"
-
-	sar.Status.Allowed = allowed
-	sar.Status.Reason = "mocked"
-
-	return sar, nil
 }
 
 type FakeDiscovery struct {

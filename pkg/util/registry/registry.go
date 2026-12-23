@@ -26,7 +26,8 @@ import (
 	"github.com/apache/camel-k/v2/pkg/util/io"
 
 	"github.com/apache/camel-k/v2/pkg/client"
-	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
+	corev1 "k8s.io/api/core/v1"
+	ctrl "sigs.k8s.io/controller-runtime/pkg/client"
 )
 
 const RegistrySecretConfEnvVar = "REGISTRY_SECRET_CONF"
@@ -47,8 +48,8 @@ func MountSecretRegistryConfig(ctx context.Context, c client.Client, namespace, 
 	}
 
 	// TODO: this part is likely to be removed when dropping the support of "routine" build strategy.
-	secret, err := c.CoreV1().Secrets(namespace).Get(ctx, name, metav1.GetOptions{})
-	if err != nil {
+	var secret corev1.Secret
+	if err := c.Get(ctx, ctrl.ObjectKey{Namespace: namespace, Name: name}, &secret); err != nil {
 		if removeErr := os.RemoveAll(dir); removeErr != nil {
 			err = errors.Join(err, removeErr)
 		}

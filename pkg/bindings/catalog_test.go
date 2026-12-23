@@ -23,11 +23,30 @@ import (
 	"testing"
 
 	v1 "github.com/apache/camel-k/v2/pkg/apis/camel/v1"
+	camelclient "github.com/apache/camel-k/v2/pkg/client"
 	"github.com/apache/camel-k/v2/pkg/internal"
+	authv1 "k8s.io/api/authorization/v1"
 	corev1 "k8s.io/api/core/v1"
+	ctrl "sigs.k8s.io/controller-runtime/pkg/client"
+	"sigs.k8s.io/controller-runtime/pkg/client/interceptor"
 
 	"github.com/stretchr/testify/require"
 )
+
+func interceptCrossNamespaceSAR(c camelclient.Client) {
+	c.(*internal.FakeClient).Intercept(&interceptor.Funcs{
+		Create: func(ctx context.Context, client ctrl.WithWatch, obj ctrl.Object, opts ...ctrl.CreateOption) error {
+			if sar, ok := obj.(*authv1.SubjectAccessReview); ok {
+				ra := sar.Spec.ResourceAttributes
+				sar.Status.Allowed = sar.Spec.User == "system:serviceaccount:default:cross-ns-sa" &&
+					ra.Verb == "get" && ra.Resource == "kamelets" && ra.Name != "restricted-kamelet"
+				sar.Status.Reason = "mocked"
+				return nil
+			}
+			return client.Create(ctx, obj, opts...)
+		},
+	})
+}
 
 func TestValidateEndpoint(t *testing.T) {
 	testcases := []struct {
@@ -104,6 +123,7 @@ func TestValidateEndpoint(t *testing.T) {
 
 			client, err := internal.NewFakeClient()
 			require.NoError(t, err)
+			interceptCrossNamespaceSAR(client)
 
 			bindingContext := BindingContext{
 				Ctx:       ctx,
@@ -146,6 +166,7 @@ func TestValidateEndpointErrorRefURI(t *testing.T) {
 func TestValidateEndpointKameletCrossNS(t *testing.T) {
 	client, err := internal.NewFakeClient()
 	require.NoError(t, err)
+	interceptCrossNamespaceSAR(client)
 
 	endpoint := v1.Endpoint{
 		Ref: &corev1.ObjectReference{
@@ -170,6 +191,7 @@ func TestValidateEndpointKameletCrossNS(t *testing.T) {
 func TestValidateEndpointKameletCrossNSDeniedResource(t *testing.T) {
 	client, err := internal.NewFakeClient()
 	require.NoError(t, err)
+	interceptCrossNamespaceSAR(client)
 
 	endpoint := v1.Endpoint{
 		Ref: &corev1.ObjectReference{
@@ -196,6 +218,7 @@ func TestValidateEndpointKameletCrossNSDeniedResource(t *testing.T) {
 func TestValidateEndpointKameletCrossNSNoSA(t *testing.T) {
 	client, err := internal.NewFakeClient()
 	require.NoError(t, err)
+	interceptCrossNamespaceSAR(client)
 
 	endpoint := v1.Endpoint{
 		Ref: &corev1.ObjectReference{
@@ -221,6 +244,7 @@ func TestValidateEndpointKameletCrossNSNoSA(t *testing.T) {
 func TestValidateEndpointKameletCrossNSDenied(t *testing.T) {
 	client, err := internal.NewFakeClient()
 	require.NoError(t, err)
+	interceptCrossNamespaceSAR(client)
 
 	endpoint := v1.Endpoint{
 		Ref: &corev1.ObjectReference{

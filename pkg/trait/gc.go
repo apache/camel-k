@@ -284,8 +284,7 @@ func (t *gcTrait) getDeletableTypes(e *Environment) (map[schema.GroupVersionKind
 			Namespace: e.Integration.Namespace,
 		},
 	}
-	ssrr, err = e.Client.AuthorizationV1().SelfSubjectRulesReviews().Create(e.Ctx, ssrr, metav1.CreateOptions{})
-	if err != nil {
+	if err := e.Client.Create(e.Ctx, ssrr); err != nil {
 		return nil, err
 	}
 
