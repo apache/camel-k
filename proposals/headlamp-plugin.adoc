@@ -317,7 +317,7 @@ The POC is not released. When it is ready for users, the release follows Headlam
 |Needs its own backend, authentication, deployment and security review. Duplicates generic features (Pods, logs, YAML editing) that Headlamp already provides.
 
 |Hawtio and the Camel Dashboard
-|https://github.com/hawtio/hawtio-online[Hawtio Online] shows routes and JMX data of running Camel applications through Jolokia (Camel K has a link:../pkg/apis/camel/v1/trait/jolokia.go[`jolokia` trait]). The https://camel-tooling.github.io/camel-dashboard/[Camel Dashboard] monitors any Camel application and is the v3 monitoring path.
+|https://github.com/hawtio/hawtio-online[Hawtio Online] shows routes and JMX data of running Camel applications through jvm agents. The https://camel-tooling.github.io/camel-dashboard/[Camel Dashboard] monitors any Camel application and is the v3 monitoring path.
 |Both look at the running application, not the Camel K resource lifecycle (build, kit, phase, traits). They complement a Headlamp plugin rather than replace it; a later phase can link to them.
 |===
 
