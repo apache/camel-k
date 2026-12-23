@@ -701,6 +701,27 @@ func TestFileProperties(t *testing.T) {
 	assert.Contains(t, output, "key = ${value}")
 }
 
+func TestPropertyFileKeepsEscapedValues(t *testing.T) {
+	tempDir := t.TempDir()
+	propsFile := filepath.Join(tempDir, "app.properties")
+	require.NoError(t, os.WriteFile(propsFile, []byte(`
+	pattern=\\d+-\\w+
+	multi=line1\nline2
+	`), 0o400))
+	sourceFile := filepath.Join(tempDir, "Sample.java")
+	require.NoError(t, os.WriteFile(sourceFile, []byte(TestSrcContent), 0o400))
+
+	_, runCmd, _ := initializeRunCmdOptionsWithOutput(t)
+	output, err := ExecuteCommand(runCmd, cmdRun, sourceFile,
+		"-o", "yaml",
+		"-p", "file:"+propsFile,
+		"--build-property", "file:"+propsFile,
+	)
+	require.NoError(t, err)
+	assert.Equal(t, 2, strings.Count(output, `- pattern = \\d+-\\w+`+"\n"), output)
+	assert.Equal(t, 2, strings.Count(output, `- multi = line1\nline2`+"\n"), output)
+}
+
 func TestPropertyShouldNotExpand(t *testing.T) {
 	var tmpFile1 *os.File
 	var err error
