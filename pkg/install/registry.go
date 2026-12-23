@@ -27,8 +27,10 @@ import (
 	"github.com/apache/camel-k/v2/pkg/client"
 	"github.com/apache/camel-k/v2/pkg/platform"
 	"github.com/apache/camel-k/v2/pkg/resources"
+	"github.com/apache/camel-k/v2/pkg/util"
 	"github.com/apache/camel-k/v2/pkg/util/kubernetes"
 	"github.com/apache/camel-k/v2/pkg/util/log"
+	"golang.org/x/crypto/bcrypt"
 	appsv1 "k8s.io/api/apps/v1"
 	corev1 "k8s.io/api/core/v1"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
@@ -131,6 +133,19 @@ func OperatorStartupRegistry(ctx context.Context, c client.Client, withSecret bo
 	registryService.SetOwnerReferences([]metav1.OwnerReference{*ref})
 	registryDeploy.SetOwnerReferences([]metav1.OwnerReference{*ref})
 
+	pwd := ""
+	if withSecret {
+		pwd = util.RandomString(32)
+		hash, err := bcrypt.GenerateFromPassword([]byte(pwd), bcrypt.DefaultCost)
+		if err != nil {
+			return nil, fmt.Errorf("could not hash registry password: %w", err)
+		}
+		if registrySecret.StringData == nil {
+			registrySecret.StringData = make(map[string]string, 1)
+		}
+		registrySecret.StringData["htpasswd"] = "admin:" + string(hash)
+	}
+
 	// Try to create the resources now
 	if err := replace(ctx, c, &registrySecret); err != nil {
 		return nil, fmt.Errorf("could not create development container registry Secret configuration: %w", err)
@@ -150,7 +165,7 @@ func OperatorStartupRegistry(ctx context.Context, c client.Client, withSecret bo
 
 	dockerRegistrySecretName := ""
 	if withSecret {
-		dockerRegistrySecret, err := kubernetes.DockerRegistrySecret(ctx, deployNamespace, registrySecretDefaultName, clusterIP, "admin", "password")
+		dockerRegistrySecret, err := kubernetes.DockerRegistrySecret(ctx, deployNamespace, registrySecretDefaultName, clusterIP, "admin", pwd)
 		if err != nil {
 			return nil, fmt.Errorf("could not generate development container registry push secret: %w", err)
 		}
