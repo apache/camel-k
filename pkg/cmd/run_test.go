@@ -320,8 +320,9 @@ func TestAddPropertyFile(t *testing.T) {
 	require.NoError(t, os.WriteFile(tmpFile.Name(), []byte(TestPropertyFileContent), 0o400))
 
 	runCmdOptions, _, _ := initializeRunCmdOptionsWithOutput(t)
-	properties, err := runCmdOptions.convertToTraitParameter(nil, "file:"+tmpFile.Name(), "trait.properties")
+	err = runCmdOptions.applyProperties(nil, []string{"file:" + tmpFile.Name()}, "trait.properties")
 	require.NoError(t, err)
+	properties := runCmdOptions.Traits
 	assert.Equal(t, 3, len(properties))
 	assert.Equal(t, `trait.properties=a = b`, properties[0])
 	assert.Equal(t, `trait.properties=f = g:h`, properties[1])
@@ -330,8 +331,9 @@ func TestAddPropertyFile(t *testing.T) {
 
 func TestRunProperty(t *testing.T) {
 	runCmdOptions, _, _ := initializeRunCmdOptionsWithOutput(t)
-	properties, err := runCmdOptions.convertToTraitParameter(nil, `key=value\nnewline`, "trait.properties")
+	err := runCmdOptions.applyProperties(nil, []string{`key=value\nnewline`}, "trait.properties")
 	require.NoError(t, err)
+	properties := runCmdOptions.Traits
 	assert.Equal(t, 1, len(properties))
 	assert.Equal(t, `trait.properties=key = value\nnewline`, properties[0])
 }

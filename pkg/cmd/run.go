@@ -716,42 +716,14 @@ func (o *runCmdOptions) applyProperties(c client.Client, items []string, traitNa
 	}
 	for _, key := range props.Keys() {
 		val, _ := props.Get(key)
-		// the value is parsed again as a property file entry, so it has to be encoded
-		kv, err := property.EncodePropertyFileEntry(key, val)
+		entry, err := property.EncodePropertyFileEntry(key, val)
 		if err != nil {
 			return err
 		}
-		propsTraits, err := o.convertToTraitParameter(c, kv, traitName)
-		if err != nil {
-			return err
-		}
-		o.Traits = append(o.Traits, propsTraits...)
+		o.Traits = append(o.Traits, convertToTrait(entry, traitName))
 	}
 
 	return nil
-}
-
-func (o *runCmdOptions) convertToTraitParameter(c client.Client, value, traitParameter string) ([]string, error) {
-	traits := make([]string, 0)
-	props, err := o.extractProperties(c, value)
-	if err != nil {
-		return nil, err
-	}
-	props.DisableExpansion = true
-	for _, k := range props.Keys() {
-		v, ok := props.Get(k)
-		if ok {
-			entry, err := property.EncodePropertyFileEntry(k, v)
-			if err != nil {
-				return nil, err
-			}
-			traits = append(traits, fmt.Sprintf("%s=%s", traitParameter, entry))
-		} else {
-			return nil, err
-		}
-	}
-
-	return traits, nil
 }
 
 func (o *runCmdOptions) applyDependencies(cmd *cobra.Command, it *v1.Integration) error {
