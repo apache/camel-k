@@ -236,7 +236,6 @@ func Run(healthPort, monitoringPort int32, leaderElection bool, leaderElectionID
 			Cache: &ctrl.CacheOptions{
 				DisableFor: []ctrl.Object{
 					&corev1.Namespace{},
-					&corev1.Secret{},
 					&storagev1.StorageClass{},
 				},
 			},

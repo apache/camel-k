@@ -40,6 +40,9 @@ import (
 	"sigs.k8s.io/controller-runtime/pkg/client/interceptor"
 )
 
+// interceptCrossNamespaceSAR intercepts SubjectAccessReview creations on the fake client
+// to simulate RBAC checks for cross-namespace Kamelet tests, allowing only the
+// default/cross-ns-sa ServiceAccount to get any Kamelet except "restricted-kamelet".
 func interceptCrossNamespaceSAR(c camelclient.Client) {
 	c.(*internal.FakeClient).Intercept(&interceptor.Funcs{
 		Create: func(ctx context.Context, client ctrl.WithWatch, obj ctrl.Object, opts ...ctrl.CreateOption) error {
