@@ -307,6 +307,54 @@ func TestModelineRunDuplicateTraits(t *testing.T) {
 	require.NoError(t, err)
 }
 
+func TestModelineRunDuplicateOptionsAnyFlagSyntax(t *testing.T) {
+	fileName := filepath.Join(t.TempDir(), "simple.java")
+	require.NoError(t, os.WriteFile(fileName, []byte(`
+		// camel-k: property=my-prop=modeline
+		// camel-k: build-property=my-build-prop=modeline
+		// camel-k: trait=container.port=9090
+	`), 0o400))
+
+	for _, cliFlags := range [][]string{
+		{"--property=my-prop=cli", "--build-property=my-build-prop=cli", "--trait=container.port=1234"},
+		{"-pmy-prop=cli", "--build-property=my-build-prop=cli", "-tcontainer.port=1234"},
+	} {
+		args := append([]string{"run", fileName}, cliFlags...)
+		_, flags, err := NewKamelWithModelineCommand(context.TODO(), append([]string{"kamel"}, args...))
+		require.NoError(t, err)
+		assert.Equal(t, args, flags)
+	}
+}
+
+func TestModelineRunSameNameInDifferentOptions(t *testing.T) {
+	fileName := filepath.Join(t.TempDir(), "simple.java")
+	require.NoError(t, os.WriteFile(fileName, []byte(`
+		// camel-k: property=foo=modeline
+		// camel-k: build-property=foo=modeline
+		// camel-k: trait=foo=modeline
+	`), 0o400))
+
+	modelineFlags := []string{"--property=foo=modeline", "--build-property=foo=modeline", "--trait=foo=modeline"}
+	for i, cliFlags := range [][]string{
+		{"--property=foo=cli"},
+		{"--build-property=foo=cli"},
+		{"--trait=foo=cli"},
+		{"--property", "foo=cli"},
+		{"--build-property", "foo=cli"},
+		{"--trait", "foo=cli"},
+	} {
+		args := append([]string{"run", fileName}, cliFlags...)
+		_, flags, err := NewKamelWithModelineCommand(context.TODO(), append([]string{"kamel"}, args...))
+		require.NoError(t, err)
+
+		// only the modeline option of the same type is overridden
+		overridden := i % len(modelineFlags)
+		expected := append(args, modelineFlags[:overridden]...)
+		expected = append(expected, modelineFlags[overridden+1:]...)
+		assert.Equal(t, expected, flags)
+	}
+}
+
 func TestModelineRunConfigConfigmap(t *testing.T) {
 	err := util.WithTempDir("camel-k-test-", func(dir string) error {
 		subDir := filepath.Join(dir, "sub")

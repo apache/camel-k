@@ -90,7 +90,6 @@ func NewKamelWithModelineCommand(ctx context.Context, osArgs []string) (*cobra.C
 	return rootCmd, flags, nil
 }
 
-//nolint:gocognit
 func createKamelWithModelineCommand(ctx context.Context, args []string) (*cobra.Command, []string, error) {
 	rootCmd, err := NewKamelCommand(ctx)
 	if err != nil {
@@ -137,29 +136,26 @@ func createKamelWithModelineCommand(ctx context.Context, args []string) (*cobra.
 		return rootCmd, nil, fmt.Errorf("cannot read sources: %w", err)
 	}
 
-	// Extract list of property/trait names already specified by the user.
-	cliParamNames := []string{}
-	index := 0
-	for _, arg := range args {
-		if arg == "-p" || arg == "--property" || arg == "-t" || arg == "--trait" || arg == "--build-property" {
-			// Property or trait is assumed to be in the form: <name>=<value>
-			splitValues := strings.Split(args[index+1], "=")
-			cliParamNames = append(cliParamNames, splitValues[0])
+	// Extract the property/trait names already specified by the user, by flag.
+	cliParamNames := map[string][]string{}
+	for _, flagName := range []string{"property", "trait", "build-property"} {
+		values, err := fg.GetStringArray(flagName)
+		if err != nil {
+			return rootCmd, nil, err
 		}
-		index++
+		for _, value := range values {
+			// Property or trait is assumed to be in the form: <name>=<value>
+			name, _, _ := strings.Cut(value, "=")
+			cliParamNames[flagName] = append(cliParamNames[flagName], name)
+		}
 	}
 
 	// filter out in place non-run options
 	nOpts := 0
 	for _, o := range opts {
 		// Check if property name is given by user.
-		paramAlreadySpecifiedByUser := false
-		if o.Name == "property" || o.Name == "trait" || o.Name == "build-property" {
-			paramComponents := strings.Split(o.Value, "=")
-			if slices.Contains(cliParamNames, paramComponents[0]) {
-				paramAlreadySpecifiedByUser = true
-			}
-		}
+		paramName, _, _ := strings.Cut(o.Value, "=")
+		paramAlreadySpecifiedByUser := slices.Contains(cliParamNames[o.Name], paramName)
 
 		// Skip properties already specified by the user otherwise add all options.
 		if !paramAlreadySpecifiedByUser && !nonRunOptions[o.Name] {
