@@ -18,7 +18,10 @@ limitations under the License.
 package cmd
 
 import (
+	"bytes"
+	"encoding/json"
 	"os"
+	"path/filepath"
 	"testing"
 
 	"github.com/apache/camel-k/v2/pkg/internal"
@@ -79,10 +82,17 @@ status: {}
 
 func TestBindOutputUnknownFormat(t *testing.T) {
 	buildCmdOptions, bindCmd, _ := initializeBindCmdOptions(t)
-	output, _ := ExecuteCommand(bindCmd, cmdBind, "my:src", "my:dst", "-o", "fail")
+	output, err := ExecuteCommand(bindCmd, cmdBind, "my:src", "my:dst", "-o", "fail")
 	assert.Equal(t, "fail", buildCmdOptions.OutputFormat)
 
-	assert.Equal(t, "invalid output format option 'fail', should be one of: yaml|json\n", output)
+	require.EqualError(t, err, "invalid output format option 'fail', should be one of: yaml|json")
+	assert.Equal(t, "Error: invalid output format option 'fail', should be one of: yaml|json\n", output)
+}
+
+func TestBindReturnsRunError(t *testing.T) {
+	_, bindCmd, _ := initializeBindCmdOptions(t)
+	_, err := ExecuteCommand(bindCmd, cmdBind, "my:src", "my:dst", "-o", "yaml", "-t", "container.port=abc")
+	require.ErrorContains(t, err, "'container.port' cannot parse value as 'int32'")
 }
 
 func TestBindErrorHandlerDLCKamelet(t *testing.T) {
@@ -256,8 +266,51 @@ func TestBindOutputWithoutKubernetesCluster(t *testing.T) {
 	bindCmdOptions, bindCmd, _ := initializeBindCmdOptions(t)
 	bindCmdOptions._client = nil // remove the default fake client which can bypass this test
 	bindCmdOptions.KubeConfig = tmpFile.Name()
-	_, err = ExecuteCommand(bindCmd, cmdBind, "my:src", "my:dst", "-o", "yaml")
+	output, err := ExecuteCommand(bindCmd, cmdBind, "my:src", "my:dst", "-o", "yaml")
 	require.NoError(t, err)
+	assert.Contains(t, output, "kind: Pipe\n")
+}
+
+func TestBindOutputKameletsWithoutKubernetesCluster(t *testing.T) {
+	for _, tc := range []struct {
+		args     []string
+		kamelets []string
+	}{
+		{[]string{"timer-source", "log-sink"}, []string{"timer-source", "log-sink"}},
+		{[]string{"my:src", "my:dst", "--step", "my-action"}, []string{"my-action"}},
+	} {
+		bindCmdOptions, bindCmd, _ := initializeBindCmdOptions(t)
+		bindCmdOptions._client = nil // remove the default fake client which can bypass this test
+		bindCmdOptions.KubeConfig = filepath.Join(t.TempDir(), "missing")
+
+		var stdout, stderr bytes.Buffer
+		bindCmd.SetOut(&stdout)
+		bindCmd.SetErr(&stderr)
+		bindCmd.SetArgs(append([]string{cmdBind, "-o", "json"}, tc.args...))
+		require.NoError(t, bindCmd.Execute())
+
+		assert.True(t, json.Valid(stdout.Bytes()), stdout.String())
+		for _, kamelet := range tc.kamelets {
+			assert.Contains(t, stdout.String(), `"kind":"Kamelet","name":"`+kamelet+`"`)
+			assert.Contains(t, stderr.String(), `Warning: Kamelet "`+kamelet+`" not verified`)
+		}
+	}
+}
+
+func TestBindOutputWithoutKubernetesClusterKeepsLocalChecks(t *testing.T) {
+	for _, args := range [][]string{
+		{"timer-source", "Not Valid"},
+		{"timer-source", "log-sink", "--step", "Not Valid"},
+		{"timer-source", "log-sink", "-p", "wrong.key=value"},
+		{"timer-source", "log-sink", "-t", "unknown.enabled=true"},
+	} {
+		bindCmdOptions, bindCmd, _ := initializeBindCmdOptions(t)
+		bindCmdOptions._client = nil // remove the default fake client which can bypass this test
+		bindCmdOptions.KubeConfig = filepath.Join(t.TempDir(), "missing")
+		_, err := ExecuteCommand(bindCmd, append([]string{cmdBind, "-o", "json"}, args...)...)
+		require.Error(t, err)
+		assert.NotContains(t, err.Error(), "KUBERNETES_MASTER")
+	}
 }
 
 func TestBindOutputWithDependencies(t *testing.T) {
