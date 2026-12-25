@@ -29,6 +29,7 @@ import (
 	servingv1 "github.com/apache/camel-k/v2/pkg/apis/duck/knative/serving/v1"
 	"github.com/apache/camel-k/v2/pkg/internal"
 	appsv1 "k8s.io/api/apps/v1"
+	authv1 "k8s.io/api/authorization/v1"
 	corev1 "k8s.io/api/core/v1"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/apis/meta/v1/unstructured"
@@ -102,6 +103,7 @@ func TestGetDefaultMinimalGarbageCollectableTypes(t *testing.T) {
 	environment.Integration.Generation = 2
 
 	gcTrait.Client, _ = internal.NewFakeClient()
+	interceptSelfSubjectRulesReview(gcTrait.Client.(*internal.FakeClient))
 	environment.Client = gcTrait.Client
 
 	deletableTypes, err := gcTrait.getDeletableTypes(environment)
@@ -122,6 +124,7 @@ func TestGarbageCollectResources(t *testing.T) {
 
 	resourceDeleted := false
 	fakeClient := gcTrait.Client.(*internal.FakeClient) //nolint
+	interceptSelfSubjectRulesReview(fakeClient)
 	fakeClient.Intercept(&interceptor.Funcs{
 		Delete: func(ctx context.Context, client ctrl.WithWatch, obj ctrl.Object, opts ...ctrl.DeleteOption) error {
 			assert.Equal(t, environment.Integration.Name, obj.GetName())
@@ -147,6 +150,7 @@ func TestGarbageCollectPreserveResourcesWithSameGeneration(t *testing.T) {
 
 	resourceDeleted := false
 	fakeClient := gcTrait.Client.(*internal.FakeClient)
+	interceptSelfSubjectRulesReview(fakeClient)
 	fakeClient.Intercept(&interceptor.Funcs{
 		Delete: func(ctx context.Context, client ctrl.WithWatch, obj ctrl.Object, opts ...ctrl.DeleteOption) error {
 			resourceDeleted = true
@@ -174,6 +178,7 @@ func TestGarbageCollectUndeploying(t *testing.T) {
 
 	resourceDeleted := false
 	fakeClient := gcTrait.Client.(*internal.FakeClient)
+	interceptSelfSubjectRulesReview(fakeClient)
 	fakeClient.Intercept(&interceptor.Funcs{
 		Delete: func(ctx context.Context, client ctrl.WithWatch, obj ctrl.Object, opts ...ctrl.DeleteOption) error {
 			resourceDeleted = true
@@ -205,6 +210,7 @@ func TestGarbageCollectPreserveResourcesOwnerReferenceMismatch(t *testing.T) {
 
 	resourceDeleted := false
 	fakeClient := gcTrait.Client.(*internal.FakeClient) //nolint
+	interceptSelfSubjectRulesReview(fakeClient)
 	fakeClient.Intercept(&interceptor.Funcs{
 		Delete: func(ctx context.Context, client ctrl.WithWatch, obj ctrl.Object, opts ...ctrl.DeleteOption) error {
 			resourceDeleted = true
@@ -243,6 +249,7 @@ func TestGarbageCollectKnativeServiceResources(t *testing.T) {
 
 	resourceDeleted := false
 	fakeClient := gcTrait.Client.(*internal.FakeClient) //nolint
+	interceptSelfSubjectRulesReview(fakeClient)
 	fakeClient.Intercept(&interceptor.Funcs{
 		Delete: func(ctx context.Context, client ctrl.WithWatch, obj ctrl.Object, opts ...ctrl.DeleteOption) error {
 			assert.Equal(t, environment.Integration.Name, obj.GetName())
@@ -256,6 +263,21 @@ func TestGarbageCollectKnativeServiceResources(t *testing.T) {
 
 	require.NoError(t, err)
 	assert.True(t, resourceDeleted)
+}
+
+// interceptSelfSubjectRulesReview intercepts SelfSubjectRulesReview creations on the fake client,
+// since SelfSubjectRulesReview is a non-persisted review request without metadata.name that
+// controller-runtime's fake client otherwise rejects with "name is required".
+func interceptSelfSubjectRulesReview(c *internal.FakeClient) {
+	c.Intercept(&interceptor.Funcs{
+		Create: func(ctx context.Context, client ctrl.WithWatch, obj ctrl.Object, opts ...ctrl.CreateOption) error {
+			if _, ok := obj.(*authv1.SelfSubjectRulesReview); ok {
+				return nil
+			}
+
+			return client.Create(ctx, obj, opts...)
+		},
+	})
 }
 
 func getIntegrationDeployment(integration *v1.Integration) *appsv1.Deployment {

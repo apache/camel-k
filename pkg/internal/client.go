@@ -26,7 +26,6 @@ import (
 	v1 "github.com/apache/camel-k/v2/pkg/apis/camel/v1"
 	"github.com/apache/camel-k/v2/pkg/client"
 	"github.com/apache/camel-k/v2/pkg/util"
-	authv1 "k8s.io/api/authorization/v1"
 	corev1 "k8s.io/api/core/v1"
 	k8serrors "k8s.io/apimachinery/pkg/api/errors"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
@@ -68,17 +67,6 @@ func NewFakeClient(initObjs ...controller.Object) (client.Client, error) {
 		).
 		WithObjects(initObjs...).
 		WithStatusSubresource(&v1.IntegrationKit{}).
-		WithInterceptorFuncs(interceptor.Funcs{
-			Create: func(ctx context.Context, client controller.WithWatch, obj controller.Object, opts ...controller.CreateOption) error {
-				// SelfSubjectRulesReview is a non-persisted review request without metadata.name;
-				// controller-runtime's fake client otherwise rejects it with "name is required".
-				if _, ok := obj.(*authv1.SelfSubjectRulesReview); ok {
-					return nil
-				}
-
-				return client.Create(ctx, obj, opts...)
-			},
-		}).
 		Build()
 
 	clientset := fakeclientset.NewSimpleClientset(filterObjects(scheme, initObjs, func(gvk schema.GroupVersionKind) bool {
