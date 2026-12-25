@@ -36,6 +36,7 @@ import (
 	k8serrors "k8s.io/apimachinery/pkg/api/errors"
 	"k8s.io/apimachinery/pkg/runtime"
 	"k8s.io/cli-runtime/pkg/printers"
+	"k8s.io/client-go/kubernetes/scheme"
 	"sigs.k8s.io/controller-runtime/pkg/client"
 )
 
@@ -105,11 +106,8 @@ func (o *bindCmdOptions) runE(cmd *cobra.Command, args []string) error {
 	if err := o.validate(cmd, args); err != nil {
 		return err
 	}
-	if err := o.run(cmd, args); err != nil {
-		fmt.Fprintln(cmd.OutOrStdout(), err.Error())
-	}
 
-	return nil
+	return o.run(cmd, args)
 }
 
 func (o *bindCmdOptions) validate(cmd *cobra.Command, args []string) error {
@@ -176,9 +174,13 @@ func (o *bindCmdOptions) validate(cmd *cobra.Command, args []string) error {
 
 //nolint:gocognit
 func (o *bindCmdOptions) run(cmd *cobra.Command, args []string) error {
-	client, err := o.GetCmdClient()
-	if err != nil {
-		return err
+	var client cclient.Client
+	var err error
+	if !isOfflineCommand(cmd) {
+		client, err = o.GetCmdClient()
+		if err != nil {
+			return err
+		}
 	}
 
 	source, err := o.decode(args[0], sourceKey)
@@ -193,13 +195,10 @@ func (o *bindCmdOptions) run(cmd *cobra.Command, args []string) error {
 
 	name := o.nameFor(source, sink)
 
-	pipe := v1.Pipe{
-		Namespace: o.Namespace,
-		Name:      name,
-		Spec: v1.PipeSpec{
-			Source: source,
-			Sink:   sink,
-		},
+	pipe := v1.NewPipe(o.Namespace, name)
+	pipe.Spec = v1.PipeSpec{
+		Source: source,
+		Sink:   sink,
 	}
 
 	if o.Dependencies != nil {
@@ -257,7 +256,7 @@ func (o *bindCmdOptions) run(cmd *cobra.Command, args []string) error {
 	}
 
 	if o.OutputFormat != "" {
-		return showPipeOutput(cmd, &pipe, o.OutputFormat, client.GetScheme())
+		return showPipeOutput(cmd, &pipe, o.OutputFormat, scheme.Scheme)
 	}
 
 	replaced, err := kubernetes.ReplaceResource(o.Context, client, &pipe)
@@ -442,6 +441,11 @@ func (o *bindCmdOptions) parseProperty(prop string) (string, string, string, err
 
 func (o *bindCmdOptions) checkCompliance(cmd *cobra.Command, endpoint v1.Endpoint) error {
 	if endpoint.Ref != nil && endpoint.Ref.Kind == "Kamelet" {
+		if isOfflineCommand(cmd) {
+			fmt.Fprintf(cmd.ErrOrStderr(), "Warning: Kamelet %q not verified: the cluster is not contacted when using --output\n", endpoint.Ref.Name)
+
+			return nil
+		}
 		c, err := o.GetCmdClient()
 		if err != nil {
 			return err
