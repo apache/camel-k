@@ -38,6 +38,7 @@ import (
 	appsv1 "k8s.io/api/apps/v1"
 	batchv1 "k8s.io/api/batch/v1"
 	corev1 "k8s.io/api/core/v1"
+	storagev1 "k8s.io/api/storage/v1"
 	k8serrors "k8s.io/apimachinery/pkg/api/errors"
 	"k8s.io/apimachinery/pkg/api/meta"
 	"k8s.io/apimachinery/pkg/labels"
@@ -231,6 +232,14 @@ func Run(healthPort, monitoringPort int32, leaderElection bool, leaderElectionID
 		HealthProbeBindAddress:        ":" + strconv.Itoa(int(healthPort)),
 		Metrics:                       newMetricsServerOptions(monitoringPort, platform.GetMetricsCertDir()),
 		Cache:                         options,
+		Client: ctrl.Options{
+			Cache: &ctrl.CacheOptions{
+				DisableFor: []ctrl.Object{
+					&corev1.Namespace{},
+					&storagev1.StorageClass{},
+				},
+			},
+		},
 	})
 	exitOnError(err, "")
 
