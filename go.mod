@@ -16,7 +16,7 @@ require (
 	github.com/jpillora/backoff v1.1.0
 	github.com/magiconair/properties v1.19.0
 	github.com/mattn/go-shellwords v1.0.17
-	github.com/onsi/gomega v1.47.1
+	github.com/onsi/gomega v1.47.2
 	// go get github.com/openshift/api@release-4.21
 	github.com/openshift/api v0.0.0-20260708103422-b1cc68a860b3
 	github.com/operator-framework/api v0.47.1
