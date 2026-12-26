@@ -46,6 +46,7 @@ const serviceRegistryClusterIPPollingTime = 500 * time.Millisecond
 
 //nolint:gosec // not a secret
 const registrySecretDefaultName = "ck-dev-registry"
+const registryPasswordLength = 32
 
 type registryConf struct {
 	clusterIP                string
@@ -133,17 +134,9 @@ func OperatorStartupRegistry(ctx context.Context, c client.Client, withSecret bo
 	registryService.SetOwnerReferences([]metav1.OwnerReference{*ref})
 	registryDeploy.SetOwnerReferences([]metav1.OwnerReference{*ref})
 
-	pwd := ""
-	if withSecret {
-		pwd = util.RandomString(32)
-		hash, err := bcrypt.GenerateFromPassword([]byte(pwd), bcrypt.DefaultCost)
-		if err != nil {
-			return nil, fmt.Errorf("could not hash registry password: %w", err)
-		}
-		if registrySecret.StringData == nil {
-			registrySecret.StringData = make(map[string]string, 1)
-		}
-		registrySecret.StringData["htpasswd"] = "admin:" + string(hash)
+	pwd, err := setRegistryPassword(withSecret, &registrySecret)
+	if err != nil {
+		return nil, err
 	}
 
 	// Try to create the resources now
@@ -181,6 +174,23 @@ func OperatorStartupRegistry(ctx context.Context, c client.Client, withSecret bo
 		insecure:                 "false",
 		dockerRegistrySecretName: dockerRegistrySecretName,
 	}, nil
+}
+
+func setRegistryPassword(withSecret bool, registrySecret *corev1.Secret) (string, error) {
+	pwd := ""
+	if withSecret {
+		pwd = util.RandomString(registryPasswordLength)
+		hash, err := bcrypt.GenerateFromPassword([]byte(pwd), bcrypt.DefaultCost)
+		if err != nil {
+			return "", fmt.Errorf("could not hash registry password: %w", err)
+		}
+		if registrySecret.StringData == nil {
+			registrySecret.StringData = make(map[string]string, 1)
+		}
+		registrySecret.StringData["htpasswd"] = "admin:" + string(hash)
+	}
+
+	return pwd, nil
 }
 
 // OverrideRegistryConfiguration is in charge to change the registry configuration at runtime.
