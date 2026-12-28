@@ -246,6 +246,7 @@ func (i YAMLInspector) ReplaceFromURI(source *v1.SourceSpec, newFromURI string) 
 		return false, err
 	}
 
+	hasCronURI := false
 	// We expect the from in .route.from or .from location
 	for _, routeRaw := range definitions {
 		var from map[any]any
@@ -254,13 +255,14 @@ func (i YAMLInspector) ReplaceFromURI(source *v1.SourceSpec, newFromURI string) 
 		if routeOk {
 			from, fromOk = route["from"].(map[any]any)
 			if !fromOk {
-				return false, nil
+				continue
 			}
 		}
 		if from == nil {
 			from, fromOk = routeRaw["from"].(map[any]any)
 			if !fromOk {
-				return false, nil
+				// other definitions, such as beans or onException
+				continue
 			}
 		}
 		// only replace those components that can be turned into a cron job
@@ -268,7 +270,13 @@ func (i YAMLInspector) ReplaceFromURI(source *v1.SourceSpec, newFromURI string) 
 		if ok && (strings.HasPrefix(oldURI, "timer") || strings.HasPrefix(oldURI, "cron") || strings.HasPrefix(oldURI, "quartz")) {
 			from["uri"] = newFromURI
 			delete(from, "parameters")
+			hasCronURI = true
 		}
+	}
+
+	if !hasCronURI {
+		// keep the source as it was written
+		return false, nil
 	}
 
 	newContentRaw, err := yaml2.Marshal(definitions)

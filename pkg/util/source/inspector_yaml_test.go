@@ -785,6 +785,67 @@ func TestYAMLFromWithMultiRouteReplaceURI(t *testing.T) {
 	assert.Equal(t, expectedYamlFromMultiCronReplacement, sourceSpec.Content)
 }
 
+const yamlBeansDefinition = `- beans:
+  - name: myBean
+    type: com.acme.MyBean
+`
+
+const yamlOnExceptionDefinition = `- onException:
+    exception:
+    - java.lang.Exception
+    steps:
+    - to: log:error
+`
+
+const yamlCronRoute = `- route:
+    from:
+      parameters:
+        schedule: 0 2 * * *
+      steps:
+      - to: log:info
+      uri: cron:tab
+`
+
+const expectedYamlCronRoute = `- route:
+    from:
+      steps:
+      - to: log:info
+      uri: direct:newURI?hello=world
+`
+
+func TestYAMLReplaceURIWithOtherDefinitions(t *testing.T) {
+	for name, tc := range map[string]struct{ source, expected string }{
+		"before the route": {
+			source:   yamlBeansDefinition + yamlOnExceptionDefinition + yamlCronRoute,
+			expected: yamlBeansDefinition + yamlOnExceptionDefinition + expectedYamlCronRoute,
+		},
+		"after the route": {
+			source:   yamlCronRoute + yamlBeansDefinition,
+			expected: expectedYamlCronRoute + yamlBeansDefinition,
+		},
+		"between two routes": {
+			source:   yamlCronRoute + yamlBeansDefinition + yamlCronRoute,
+			expected: expectedYamlCronRoute + yamlBeansDefinition + expectedYamlCronRoute,
+		},
+	} {
+		t.Run(name, func(t *testing.T) {
+			sourceSpec := &v1.SourceSpec{
+				DataSpec: v1.DataSpec{
+					Name:    "test.yaml",
+					Content: tc.source,
+				},
+			}
+			replaced, err := newTestYAMLInspector(t).ReplaceFromURI(
+				sourceSpec,
+				"direct:newURI?hello=world",
+			)
+			require.NoError(t, err)
+			assert.True(t, replaced)
+			assert.Equal(t, tc.expected, sourceSpec.Content)
+		})
+	}
+}
+
 const yamlNoChanges = `- from:
     parameters:
       host: some value
@@ -792,6 +853,34 @@ const yamlNoChanges = `- from:
     - to: direct:hello
     uri: sftp
 `
+
+func TestYAMLDontRewriteWithoutCron(t *testing.T) {
+	// the content must be kept as it is, including comments and number format
+	const content = `# shared beans
+- beans:
+    - name: myBean
+      type: com.acme.MyBean
+      properties:
+        version: 1.10
+- from:
+    uri: "direct:start"
+    steps:
+      - to: "log:info"
+`
+	sourceSpec := &v1.SourceSpec{
+		DataSpec: v1.DataSpec{
+			Name:    "test.yaml",
+			Content: content,
+		},
+	}
+	replaced, err := newTestYAMLInspector(t).ReplaceFromURI(
+		sourceSpec,
+		"direct:newURI?hello=world",
+	)
+	require.NoError(t, err)
+	assert.False(t, replaced)
+	assert.Equal(t, content, sourceSpec.Content)
+}
 
 func TestYAMLDontReplaceURI(t *testing.T) {
 	inspector := newTestYAMLInspector(t)
