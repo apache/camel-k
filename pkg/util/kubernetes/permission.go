@@ -22,13 +22,12 @@ import (
 
 	authorizationv1 "k8s.io/api/authorization/v1"
 	k8serrors "k8s.io/apimachinery/pkg/api/errors"
-	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
-	"k8s.io/client-go/kubernetes"
+	ctrl "sigs.k8s.io/controller-runtime/pkg/client"
 )
 
 // CheckServiceAccountPermission verify if a given Service Account can access a given resource.
 // Service Account must be provided as "system:serviceaccount:namespace:name" format.
-func CheckServiceAccountPermission(ctx context.Context, client kubernetes.Interface, sa, group, resource, namespace, name, verb string) (bool, error) {
+func CheckServiceAccountPermission(ctx context.Context, client ctrl.Client, sa, group, resource, namespace, name, verb string) (bool, error) {
 	sarReview := &authorizationv1.SubjectAccessReview{
 		Spec: authorizationv1.SubjectAccessReviewSpec{
 			User: sa,
@@ -42,8 +41,7 @@ func CheckServiceAccountPermission(ctx context.Context, client kubernetes.Interf
 		},
 	}
 
-	sar, err := client.AuthorizationV1().SubjectAccessReviews().Create(ctx, sarReview, metav1.CreateOptions{})
-	if err != nil {
+	if err := client.Create(ctx, sarReview); err != nil {
 		if k8serrors.IsForbidden(err) {
 			return false, nil
 		}
@@ -51,5 +49,5 @@ func CheckServiceAccountPermission(ctx context.Context, client kubernetes.Interf
 		return false, err
 	}
 
-	return sar.Status.Allowed, nil
+	return sarReview.Status.Allowed, nil
 }

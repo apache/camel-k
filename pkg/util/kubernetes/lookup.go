@@ -25,7 +25,6 @@ import (
 	rbacv1 "k8s.io/api/rbac/v1"
 	storagev1 "k8s.io/api/storage/v1"
 	k8serrors "k8s.io/apimachinery/pkg/api/errors"
-	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	ctrl "sigs.k8s.io/controller-runtime/pkg/client"
 )
 
@@ -83,8 +82,8 @@ func LookupStorageClass(ctx context.Context, c client.Client, ns string, name st
 
 // LookupDefaultStorageClass will look for the default k8s StorageClass in the cluster.
 func LookupDefaultStorageClass(ctx context.Context, c client.Client) (*storagev1.StorageClass, error) {
-	storageClasses, err := c.StorageV1().StorageClasses().List(ctx, metav1.ListOptions{})
-	if err != nil {
+	var storageClasses storagev1.StorageClassList
+	if err := c.List(ctx, &storageClasses); err != nil {
 		if k8serrors.IsNotFound(err) {
 			return nil, nil
 		}
@@ -185,5 +184,10 @@ func LookupService(ctx context.Context, c client.Client, ns string, name string)
 }
 
 func LookupNamespace(ctx context.Context, c client.Client, name string) (*corev1.Namespace, error) {
-	return c.CoreV1().Namespaces().Get(ctx, name, metav1.GetOptions{})
+	var ns corev1.Namespace
+	if err := c.Get(ctx, ctrl.ObjectKey{Name: name}, &ns); err != nil {
+		return nil, err
+	}
+
+	return &ns, nil
 }

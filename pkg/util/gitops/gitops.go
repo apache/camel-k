@@ -36,7 +36,8 @@ import (
 	"github.com/go-git/go-git/v5/plumbing"
 	"github.com/go-git/go-git/v5/plumbing/transport/http"
 
-	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
+	corev1 "k8s.io/api/core/v1"
+	ctrl "sigs.k8s.io/controller-runtime/pkg/client"
 )
 
 const kustomizationContent = `apiVersion: kustomize.config.k8s.io/v1beta1
@@ -469,8 +470,8 @@ func GitToken(ctx context.Context, c client.Client, namespace, secret string) (s
 	if secret == "" {
 		return "", nil
 	}
-	sec, err := c.CoreV1().Secrets(namespace).Get(ctx, secret, metav1.GetOptions{})
-	if err != nil {
+	var sec corev1.Secret
+	if err := c.Get(ctx, ctrl.ObjectKey{Namespace: namespace, Name: secret}, &sec); err != nil {
 		return "", err
 	}
 	for _, v := range sec.Data {
