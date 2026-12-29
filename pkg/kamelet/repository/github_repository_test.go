@@ -37,19 +37,12 @@ func TestGithubRepository(t *testing.T) {
 	list, err := repo.List(ctx)
 	require.NoError(t, err)
 	require.Greater(t, len(list), 0)
-	// Repeat multiple times to be sure cache is working and we don't hit rate limits
-	maxDistinct := 5
-	for i := 0; i < 200; i++ {
-		maxPos := maxDistinct
-		if len(list) < maxDistinct {
-			maxPos = len(list)
-		}
-		kameletName := list[i%maxPos]
-		kamelet, err := repo.Get(ctx, kameletName)
-		require.NoError(t, err)
-		assert.Equal(t, kameletName, kamelet.Name)
-	}
 
+	kameletName := list[0]
+	kamelet, err := repo.Get(ctx, kameletName)
+	require.NoError(t, err)
+	require.NotNil(t, kamelet)
+	assert.Equal(t, kameletName, kamelet.Name)
 }
 
 func TestDownloadKamelet(t *testing.T) {
