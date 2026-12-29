@@ -1659,7 +1659,7 @@ string
 |
 
 
-the content type (tipically text or binary)
+the content type (typically text or binary)
 
 |`compression` +
 bool
@@ -9457,7 +9457,7 @@ as a Maven repository.
 
 * <<#_camel_apache_org_v1_Traits, Traits>>
 
-WARNING: The Route trait is **deprecated** and will removed in future release versions: use Ingress trait istead.
+WARNING: The Route trait is **deprecated** and will removed in future release versions: use Ingress trait instead.
 
 The Route trait can be used to configure the creation of OpenShift routes for the integration.
 

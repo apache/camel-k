@@ -859,7 +859,7 @@ spec:
                                   content
                                 type: string
                               contentType:
-                                description: the content type (tipically text or binary)
+                                description: the content type (typically text or binary)
                                 type: string
                               from-kamelet:
                                 description: True if the spec is generated from a
@@ -1803,7 +1803,7 @@ spec:
                                   content
                                 type: string
                               contentType:
-                                description: the content type (tipically text or binary)
+                                description: the content type (typically text or binary)
                                 type: string
                               from-kamelet:
                                 description: True if the spec is generated from a

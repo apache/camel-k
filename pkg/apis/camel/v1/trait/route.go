@@ -17,7 +17,7 @@ limitations under the License.
 
 package trait
 
-// WARNING: The Route trait is **deprecated** and will removed in future release versions: use Ingress trait istead.
+// WARNING: The Route trait is **deprecated** and will removed in future release versions: use Ingress trait instead.
 //
 // The Route trait can be used to configure the creation of OpenShift routes for the integration.
 //
