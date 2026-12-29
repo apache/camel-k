@@ -26,6 +26,7 @@ import (
 	"github.com/apache/camel-k/v2/pkg/internal"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+	"golang.org/x/crypto/bcrypt"
 	appsv1 "k8s.io/api/apps/v1"
 	corev1 "k8s.io/api/core/v1"
 	apierrors "k8s.io/apimachinery/pkg/api/errors"
@@ -245,6 +246,33 @@ func TestReplace(t *testing.T) {
 		}, &actual))
 
 		assert.Equal(t, []byte("new"), actual.Data["foo"])
+	})
+}
+
+func TestSetRegistryPassword(t *testing.T) {
+	t.Run("withSecret true generates password and htpasswd hash", func(t *testing.T) {
+		secret := &corev1.Secret{}
+		pwd, err := setRegistryPassword(true, secret)
+
+		require.NoError(t, err)
+		assert.NotEmpty(t, pwd)
+		assert.Len(t, pwd, registryPasswordLength)
+		require.NotNil(t, secret.StringData)
+		assert.Contains(t, secret.StringData["htpasswd"], "admin:")
+		err = bcrypt.CompareHashAndPassword(
+			[]byte(secret.StringData["htpasswd"][len("admin:"):]),
+			[]byte(pwd),
+		)
+		require.NoError(t, err)
+	})
+
+	t.Run("withSecret false returns empty password and does not modify secret", func(t *testing.T) {
+		secret := &corev1.Secret{}
+		pwd, err := setRegistryPassword(false, secret)
+
+		require.NoError(t, err)
+		assert.Empty(t, pwd)
+		assert.Nil(t, secret.StringData)
 	})
 }
 

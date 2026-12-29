@@ -27,8 +27,10 @@ import (
 	"github.com/apache/camel-k/v2/pkg/client"
 	"github.com/apache/camel-k/v2/pkg/platform"
 	"github.com/apache/camel-k/v2/pkg/resources"
+	"github.com/apache/camel-k/v2/pkg/util"
 	"github.com/apache/camel-k/v2/pkg/util/kubernetes"
 	"github.com/apache/camel-k/v2/pkg/util/log"
+	"golang.org/x/crypto/bcrypt"
 	appsv1 "k8s.io/api/apps/v1"
 	corev1 "k8s.io/api/core/v1"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
@@ -44,6 +46,7 @@ const serviceRegistryClusterIPPollingTime = 500 * time.Millisecond
 
 //nolint:gosec // not a secret
 const registrySecretDefaultName = "ck-dev-registry"
+const registryPasswordLength = 32
 
 type registryConf struct {
 	clusterIP                string
@@ -131,6 +134,11 @@ func OperatorStartupRegistry(ctx context.Context, c client.Client, withSecret bo
 	registryService.SetOwnerReferences([]metav1.OwnerReference{*ref})
 	registryDeploy.SetOwnerReferences([]metav1.OwnerReference{*ref})
 
+	pwd, err := setRegistryPassword(withSecret, &registrySecret)
+	if err != nil {
+		return nil, err
+	}
+
 	// Try to create the resources now
 	if err := replace(ctx, c, &registrySecret); err != nil {
 		return nil, fmt.Errorf("could not create development container registry Secret configuration: %w", err)
@@ -150,7 +158,7 @@ func OperatorStartupRegistry(ctx context.Context, c client.Client, withSecret bo
 
 	dockerRegistrySecretName := ""
 	if withSecret {
-		dockerRegistrySecret, err := kubernetes.DockerRegistrySecret(ctx, deployNamespace, registrySecretDefaultName, clusterIP, "admin", "password")
+		dockerRegistrySecret, err := kubernetes.DockerRegistrySecret(ctx, deployNamespace, registrySecretDefaultName, clusterIP, "admin", pwd)
 		if err != nil {
 			return nil, fmt.Errorf("could not generate development container registry push secret: %w", err)
 		}
@@ -166,6 +174,23 @@ func OperatorStartupRegistry(ctx context.Context, c client.Client, withSecret bo
 		insecure:                 "false",
 		dockerRegistrySecretName: dockerRegistrySecretName,
 	}, nil
+}
+
+func setRegistryPassword(withSecret bool, registrySecret *corev1.Secret) (string, error) {
+	pwd := ""
+	if withSecret {
+		pwd = util.RandomString(registryPasswordLength)
+		hash, err := bcrypt.GenerateFromPassword([]byte(pwd), bcrypt.DefaultCost)
+		if err != nil {
+			return "", fmt.Errorf("could not hash registry password: %w", err)
+		}
+		if registrySecret.StringData == nil {
+			registrySecret.StringData = make(map[string]string, 1)
+		}
+		registrySecret.StringData["htpasswd"] = "admin:" + string(hash)
+	}
+
+	return pwd, nil
 }
 
 // OverrideRegistryConfiguration is in charge to change the registry configuration at runtime.
