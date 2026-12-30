@@ -3,7 +3,7 @@ module github.com/apache/camel-k/v2
 go 1.27.5
 
 require (
-	dario.cat/mergo v1.0.2
+	dario.cat/mergo v1.1.0
 	github.com/Masterminds/semver v1.5.0
 	github.com/camel-tooling/camel-monitor-operator v1.0.0
 	github.com/evanphx/json-patch v5.9.11+incompatible
