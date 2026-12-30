@@ -129,7 +129,7 @@ func (action *buildAction) createBuild(ctx context.Context, it *v1.Integration) 
 	}
 
 	// Set the integration instance as the owner and controller
-	if err := controllerutil.SetControllerReference(it, build, action.client.GetScheme()); err != nil {
+	if err := controllerutil.SetControllerReference(it, build, action.client.Scheme()); err != nil {
 		return err
 	}
 

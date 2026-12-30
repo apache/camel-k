@@ -155,7 +155,7 @@ func (action *buildAction) createBuild(ctx context.Context, kit *v1.IntegrationK
 	build.Spec.Timeout = metav1.Duration{Duration: timeout}
 
 	// Set the integration kit instance as the owner and controller
-	if err := controllerutil.SetControllerReference(kit, build, action.client.GetScheme()); err != nil {
+	if err := controllerutil.SetControllerReference(kit, build, action.client.Scheme()); err != nil {
 		return nil, err
 	}
 

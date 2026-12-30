@@ -74,7 +74,7 @@ func (action *monitorPodAction) Handle(ctx context.Context, build *v1.Build) (*v
 		switch build.Status.Phase {
 		case v1.BuildPhasePending:
 			pod = newBuildPod(build)
-			if err = controllerutil.SetControllerReference(build, pod, action.client.GetScheme()); err != nil {
+			if err = controllerutil.SetControllerReference(build, pod, action.client.Scheme()); err != nil {
 				return nil, err
 			}
 			if err = action.client.Create(ctx, pod); err != nil {

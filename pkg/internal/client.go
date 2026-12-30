@@ -78,7 +78,6 @@ func NewFakeClient(initObjs ...controller.Object) (client.Client, error) {
 	return &FakeClient{
 		Client:                c,
 		Interface:             clientset,
-		scheme:                scheme,
 		enabledKnativeServing: true,
 		enabledCertManager:    true,
 	}, nil
@@ -101,7 +100,6 @@ type FakeClient struct {
 	controller.Client
 	kubernetes.Interface
 
-	scheme                *runtime.Scheme
 	disabledGroups        []string
 	enabledOpenshift      bool
 	enabledKnativeServing bool
@@ -112,11 +110,6 @@ func (c *FakeClient) Intercept(intercept *interceptor.Funcs) {
 	//nolint:forcetypeassert
 	cw := c.Client.(controller.WithWatch)
 	c.Client = interceptor.NewClient(cw, *intercept)
-}
-
-// GetScheme ---.
-func (c *FakeClient) GetScheme() *runtime.Scheme {
-	return c.scheme
 }
 
 func (c *FakeClient) GetConfig() *rest.Config {
