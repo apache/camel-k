@@ -25,7 +25,6 @@ import (
 	"sync"
 
 	"k8s.io/apimachinery/pkg/api/meta"
-	"k8s.io/apimachinery/pkg/runtime"
 	"k8s.io/apimachinery/pkg/runtime/schema"
 
 	"k8s.io/client-go/kubernetes"
@@ -56,7 +55,6 @@ var newClientMutex sync.Mutex
 type Client interface {
 	ctrl.Client
 	kubernetes.Interface
-	GetScheme() *runtime.Scheme
 	GetConfig() *rest.Config
 	GetCurrentNamespace(kubeConfig string) (string, error)
 	ServerOrClientSideApplier() ServerOrClientSideApplier
@@ -76,16 +74,11 @@ type defaultClient struct {
 	ctrl.Client
 	kubernetes.Interface
 
-	scheme *runtime.Scheme
 	config *rest.Config
 }
 
 // Check interface compliance.
 var _ Client = &defaultClient{}
-
-func (c *defaultClient) GetScheme() *runtime.Scheme {
-	return c.scheme
-}
 
 func (c *defaultClient) GetConfig() *rest.Config {
 	return c.config
@@ -152,7 +145,6 @@ func NewClientWithConfig(fastDiscovery bool, cfg *rest.Config) (Client, error) {
 	return &defaultClient{
 		Client:    dynClient,
 		Interface: clientset,
-		scheme:    clientOptions.Scheme,
 		config:    cfg,
 	}, nil
 }
@@ -168,7 +160,6 @@ func FromManager(manager manager.Manager) (Client, error) {
 	return &defaultClient{
 		Client:    manager.GetClient(),
 		Interface: clientset,
-		scheme:    manager.GetScheme(),
 		config:    manager.GetConfig(),
 	}, nil
 }

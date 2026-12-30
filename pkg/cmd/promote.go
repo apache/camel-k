@@ -122,7 +122,7 @@ func (o *promoteCmdOptions) run(cmd *cobra.Command, args []string) error {
 	if promotePipe {
 		destPipe := util.EditPipe(sourcePipe, sourceIntegration, sourceKit, o.To)
 		if o.OutputFormat != "" {
-			return showPipeOutput(cmd, destPipe, o.OutputFormat, c.GetScheme())
+			return showPipeOutput(cmd, destPipe, o.OutputFormat, c.Scheme())
 		}
 		if o.ToGitOpsDir != "" {
 			err = util.AppendKustomizePipe(destPipe, o.ToGitOpsDir, o.Overwrite)

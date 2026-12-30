@@ -249,7 +249,7 @@ func (o *bindCmdOptions) run(cmd *cobra.Command, args []string) error {
 	}
 
 	if o.OutputFormat != "" {
-		return showPipeOutput(cmd, &pipe, o.OutputFormat, client.GetScheme())
+		return showPipeOutput(cmd, &pipe, o.OutputFormat, client.Scheme())
 	}
 
 	replaced, err := kubernetes.ReplaceResource(o.Context, client, &pipe)
