@@ -1,0 +1,10 @@
+{
+  "Checking whether Camel K is installed": "Checking whether Camel K is installed",
+  "Camel K was not detected on this cluster.": "Camel K was not detected on this cluster.",
+  "Integrations": "Integrations",
+  "Phase": "Phase",
+  "Ready": "Ready",
+  "Runtime": "Runtime",
+  "Replicas": "Replicas",
+  "Kit": "Kit"
+}
